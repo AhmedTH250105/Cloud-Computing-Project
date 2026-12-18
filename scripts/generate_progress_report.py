@@ -403,19 +403,19 @@ def build_document():
 
     document.add_heading("Rubric progress and remaining work", level=1)
     add_table(document, ["Rubric", "Status", "Evidence / remaining"], [
-        ("A1 Problem and proposal", "Partial", "Problem and objective are defined; add recent related papers and a sharper proposed improvement."),
+        ("A1 Problem and proposal", "Draft complete", "The final-report draft defines the problem, objectives, proposed WASI alternative to Docker, hypothesis, limitations, and recent related work; adapt to any instructor feedback."),
         ("A2 Working prototype", "Substantially done", "Four local workloads run; file-processing workload also ran end-to-end on EC2."),
-        ("A3 Results vs baseline", "Partial", "Raw CSVs and charts exist; consolidate comparison tables and honest interpretation in the final report."),
-        ("A4 Reproducibility", "Partial", "README and commands are documented; add the repository link, verify setup details, and test a clean rerun."),
+        ("A3 Results vs baseline", "Draft complete", "The final-report draft contains Docker/native/WASI comparison tables, charts, measured results, and limitations; review interpretation and adapt to the instructor template if supplied."),
+        ("A4 Reproducibility", "Substantially done", "README, commands, requirements, data, scripts, results, and reports are in the GitHub repository; a fresh-clone setup has not yet been tested."),
         ("B1 Architecture", "Draft", "Diagram updated from the resource map with verified AZ/subnet/route-table names; confirm subnet CIDRs and S3 endpoint route associations."),
         ("B2 EC2 compute gate", "Workload verified", "Real workload ran on EC2; AMI, instance type, AZ, subnet, key pair, and EBS are recorded. Retain console/log evidence, document manual setup, and stop when idle."),
         ("B3 S3 and EBS", "Implemented; verify evidence", "Encrypted EBS root volume and S3 bucket are configured; EC2 role reads raw/ inputs and writes benchmark/transfer CSVs under results/. Capture console evidence of versioning, encryption, and Block Public Access."),
-        ("B4 IAM and security", "Partial", "SSH is restricted to My IP; least-privilege CloudWasmEc2S3Role is attached and no static keys are used. Confirm team IAM approach with instructor and add scoped CloudWatch permissions if needed."),
+        ("B4 IAM and security", "Partial", "SSH is restricted to My IP; least-privilege CloudWasmEc2S3Role uses temporary instance-profile credentials. The rubric requires four member IAM users; create console-only users, require MFA, and add them to CloudWasmProjectMembers using iam/project_member_read_only_policy.json. Do not create user access keys."),
         ("B5 VPC networking", "Partial", "Resource map confirms two AZs and named public/private subnets; document route intent and verify endpoint associations/security groups."),
         ("B6 Scaling/availability", "Not started", "Create and test launch template, Auto Scaling group, and load balancer across at least two AZs; monitor cost."),
         ("B7 CloudWatch", "Not started", "Add application logs, dashboard, and at least one alarm."),
         ("C1-C3 Bonus", "Not started", "ECR/ECS workflow, real Lambda work, and deployed CloudFormation template are not yet done."),
-        ("D1-D2 Delivery", "Not started", "Final report/template, presentation, and live AWS demonstration due 19 Dec 2026."),
+        ("D1-D2 Delivery", "D1 draft; D2 pending", "A standard-format final-report draft exists because no instructor template was provided. Review/finalize D1; prepare presentation and live AWS demonstration last."),
     ], [1.45, 1.2, 4.75])
 
     document.add_heading("Cautions and next steps", level=1)

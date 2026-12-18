@@ -267,16 +267,16 @@ def build_document():
         ("SSH / key pair", "cloud-wasm-ec2-key; inbound TCP/22 restricted to My IP; no HTTP/HTTPS ingress."),
         ("EBS", "12 GiB encrypted gp3 root volume; AWS-managed aws/ebs key; delete on termination enabled."),
         ("S3", "Private bucket; raw/, processed/, and results/ prefixes; Block Public Access, versioning, SSE-S3; Standard storage for active benchmark/analysis data."),
-        ("IAM", "CloudWasmEc2S3Role; scoped raw input reads and results writes; temporary instance-profile credentials."),
+        ("IAM", "CloudWasmEc2S3Role grants scoped raw input reads and results writes using temporary instance-profile credentials. Four member IAM users are required but not yet provisioned; a read-only S3 group policy template is included in iam/."),
         ("Network egress", "Public route via Internet Gateway; S3 Gateway Endpoint; no NAT Gateway."),
     ], [1.35, 5.55])
     document.add_paragraph(
         "The c7i-flex.large instance was selected after the WASI workload was "
         "OOM-killed on a smaller t3.small instance; 4 GiB RAM resolved the observed "
         "failure. Runtime software was installed manually, and there is not yet a "
-        "user-data or bootstrap script. The subnet CIDRs, exact S3 endpoint route "
-        "associations, and the course's one-IAM-user-per-member requirement remain "
-        "to be confirmed."
+        "user-data or bootstrap script. The subnet CIDRs and exact S3 endpoint "
+        "route associations remain to be confirmed. The rubric requires four "
+        "individual IAM users; these have not yet been provisioned."
     )
 
     document.add_heading("4. Experimental method", level=1)

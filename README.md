@@ -17,6 +17,8 @@ time, and verify result hashes where supported.
   role and upload benchmark and transfer-timing CSVs to S3.
 - The AWS setup includes a custom VPC, an EC2 instance, encrypted EBS, an S3
   bucket, an S3 gateway endpoint, and an EC2 IAM role.
+- The rubric requires one IAM user per team member. Account-owner provisioning
+  is pending; a read-only, prefix-scoped S3 policy template is in `iam/`.
 - Auto Scaling, a load balancer, CloudWatch, and the final architecture evidence
   are not yet complete. The architecture image includes the AZ and subnet names
   verified from the VPC resource map; subnet CIDRs and S3 endpoint route-table
@@ -53,6 +55,23 @@ access to the input and result prefixes. The workflow uses temporary role
 credentials from EC2 instance metadata; no AWS access keys belong in this
 repository.
 
+## Team IAM setup (pending)
+
+The rubric requires a separate IAM user for each of the four team members.
+Create a `CloudWasmProjectMembers` IAM group and attach
+[`iam/project_member_read_only_policy.json`](iam/project_member_read_only_policy.json)
+after replacing every instance of `REPLACE_WITH_BUCKET_NAME` with the exact S3
+bucket name. The policy limits members to listing the `raw/` and `results/`
+prefixes and reading objects there; it does not grant writes, EC2 control, or
+IAM administration. Keep the instance-profile role separate: the EC2 role
+already handles benchmark input reads and result uploads.
+
+An account owner should create the four individual IAM users with console access
+only, require a password reset at first sign-in, enforce MFA, and add every user
+to the group. Do not create access keys for these users or put passwords or keys
+in the repository. Provisioning is not complete until the account owner verifies
+the four users and group membership in IAM.
+
 The current diagram represents the deployed EC2/S3/VPC footprint only. There is
 no Auto Scaling group, load balancer, or CloudWatch dashboard/log group/alarm
 deployed yet.
@@ -63,6 +82,7 @@ deployed yet.
 benchmarks/       Workload implementations
 data/input/       Deterministic matrix and text inputs
 docker/           Docker image definition
+iam/              Least-privilege team policy template
 results/          Raw benchmark CSVs, including EC2 and S3-backed results
 reports/          Charts, architecture image, and progress/final-report drafts
 scripts/          Data/diagram generation, runners, analysis, and report generation
@@ -159,8 +179,8 @@ rubric work. Important comparison limitations:
 - The EC2 instance was left running during the latest work at the operator's
   request. Stop it when no longer needed; EBS storage can still incur charges
   while the instance is stopped. AWS credits are not a hard spending cap.
-- The current project IAM setup uses an EC2 role. The rubric's requirement for
-  one IAM user per team member still needs confirmation against the account's
-  managed-access model.
+- The EC2 benchmark uses a role with temporary credentials. The rubric's four
+  member users are not yet provisioned; use the scoped `CloudWasmProjectMembers`
+  group policy template in `iam/`.
 - Capture the exact EC2 AMI ID and subnet CIDRs, verify the S3 endpoint's
   route-table associations, and save console evidence before final submission.
