@@ -1,0 +1,4 @@
+Dataset,S3_Object_Key,File_Size_bytes,S3_Download_Time_ms,Input_SHA256
+small,raw/text_small.txt,102400,158.4437589999652,7320584026875917080f7f2d5c0bd1595bfda4de2e19fbf983996a3936ff9ea6
+medium,raw/text_medium.txt,1048576,151.42790999971112,05c15f77d97798f1faa82c63cd63e4216f2c7ceeef09af67ca7670e2ffbbc30f
+large,raw/text_large.txt,5242880,73.4486299998025,8e71dee46df2897c6e4786d54ac4cb4a462999bf5f6388a094bc4702ed64a484

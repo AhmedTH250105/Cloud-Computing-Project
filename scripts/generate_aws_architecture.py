@@ -1,0 +1,289 @@
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+
+import matplotlib.pyplot as plt
+from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
+
+
+PROJECT_DIR = Path(__file__).resolve().parent.parent
+OUTPUT_FILE = PROJECT_DIR / "reports" / "aws_architecture.png"
+
+
+def add_box(axis, x, y, width, height, text, facecolor, edgecolor="#486581",
+            fontsize=10, linewidth=1.4, radius=0.12):
+    box = FancyBboxPatch(
+        (x, y),
+        width,
+        height,
+        boxstyle=f"round,pad=0.08,rounding_size={radius}",
+        facecolor=facecolor,
+        edgecolor=edgecolor,
+        linewidth=linewidth,
+        zorder=2,
+    )
+    axis.add_patch(box)
+    axis.text(
+        x + width / 2,
+        y + height / 2,
+        text,
+        ha="center",
+        va="center",
+        fontsize=fontsize,
+        color="#243b53",
+        wrap=True,
+        zorder=3,
+    )
+
+
+def add_arrow(
+    axis,
+    start,
+    end,
+    color="#334e68",
+    connectionstyle="arc3,rad=0",
+    arrowstyle="-|>",
+):
+    arrow = FancyArrowPatch(
+        start,
+        end,
+        arrowstyle=arrowstyle,
+        mutation_scale=15,
+        linewidth=1.7,
+        color=color,
+        connectionstyle=connectionstyle,
+        zorder=4,
+    )
+    axis.add_patch(arrow)
+
+
+def build_diagram():
+    figure, axis = plt.subplots(figsize=(15, 9))
+    axis.set_xlim(0, 15)
+    axis.set_ylim(0, 9)
+    axis.axis("off")
+    figure.patch.set_facecolor("white")
+
+    axis.text(
+        0.35,
+        8.6,
+        "Deployed AWS benchmark architecture (current scope)",
+        fontsize=18,
+        fontweight="bold",
+        color="#102a43",
+    )
+    axis.text(
+        0.35,
+        8.15,
+        "AWS Region: eu-north-1 (Europe/Stockholm)  |  AZs verified from the VPC resource map",
+        fontsize=10,
+        color="#486581",
+    )
+
+    vpc = FancyBboxPatch(
+        (1.8, 1.0),
+        9.5,
+        6.8,
+        boxstyle="round,pad=0.12,rounding_size=0.18",
+        facecolor="#f5f8fc",
+        edgecolor="#243b53",
+        linewidth=2,
+        zorder=0,
+    )
+    axis.add_patch(vpc)
+    axis.text(
+        2.05,
+        7.48,
+        "Custom VPC: cloud-wasm-vpc (vpc-00b14d030faf1ff32)  |  10.0.0.0/16",
+        fontsize=12,
+        fontweight="bold",
+        color="#102a43",
+        zorder=1,
+    )
+
+    for x, label in (
+        (2.05, "Availability Zone eu-north-1a"),
+        (6.55, "Availability Zone eu-north-1b"),
+    ):
+        zone = FancyBboxPatch(
+            (x, 2.95),
+            4.25,
+            4.35,
+            boxstyle="round,pad=0.08,rounding_size=0.14",
+            facecolor="#ffffff",
+            edgecolor="#829ab1",
+            linewidth=1.2,
+            linestyle="--",
+            zorder=1,
+        )
+        axis.add_patch(zone)
+        axis.text(
+            x + 2.125,
+            7.02,
+            label,
+            ha="center",
+            fontsize=10,
+            fontweight="bold",
+            color="#334e68",
+            zorder=2,
+        )
+
+    add_box(
+        axis,
+        2.25,
+        5.0,
+        3.85,
+        1.85,
+        "Public subnet\ncloud-wasm-subnet-public1-eu-north-1a\nEC2: c7i-flex.large | Ubuntu 26.04\nSubnet: subnet-0463ef46b5e7c0b79\nAMI: ami-040bf97b1644734d8\nDocker | WASI | 12 GiB encrypted gp3 EBS\nCloudWasmEc2S3Role\nRoute: cloud-wasm-rtb-public",
+        "#e3f2fd",
+        fontsize=8.5,
+    )
+    add_box(
+        axis,
+        2.25,
+        3.2,
+        3.85,
+        1.5,
+        "Private subnet\ncloud-wasm-subnet-private1-eu-north-1a\nRoute: cloud-wasm-rtb-private1-eu-north-1a\nNo compute deployed",
+        "#edf2f7",
+        fontsize=8.2,
+    )
+    add_box(
+        axis,
+        6.75,
+        5.0,
+        3.85,
+        1.85,
+        "Public subnet\ncloud-wasm-subnet-public2-eu-north-1b\nRoute: cloud-wasm-rtb-public\nNo EC2 / load balancer deployed",
+        "#e3f2fd",
+        fontsize=8.5,
+    )
+    add_box(
+        axis,
+        6.75,
+        3.2,
+        3.85,
+        1.5,
+        "Private subnet\ncloud-wasm-subnet-private2-eu-north-1b\nRoute: cloud-wasm-rtb-private2-eu-north-1b\nNo compute deployed",
+        "#edf2f7",
+        fontsize=8.2,
+    )
+
+    add_box(
+        axis,
+        4.0,
+        1.35,
+        4.0,
+        0.85,
+        "cloud-wasm-vpce-s3 | S3 Gateway Endpoint\nS3 data path; no NAT Gateway",
+        "#e6fffa",
+        edgecolor="#2f855a",
+        fontsize=9.5,
+    )
+
+    add_box(
+        axis,
+        0.05,
+        6.2,
+        1.5,
+        0.85,
+        "Operator\nSSH TCP/22\nMy IP only",
+        "#fff8e1",
+        fontsize=9,
+    )
+    add_box(
+        axis,
+        0.05,
+        4.9,
+        1.5,
+        0.75,
+        "cloud-wasm-igw\nInternet Gateway",
+        "#fff3e0",
+        fontsize=9,
+    )
+    add_arrow(axis, (0.7, 6.2), (0.7, 5.66))
+    add_arrow(axis, (1.55, 5.28), (2.25, 5.28))
+    axis.text(
+        1.78,
+        5.48,
+        "public route",
+        fontsize=8,
+        color="#486581",
+        ha="center",
+    )
+
+    add_box(
+        axis,
+        12.0,
+        4.0,
+        2.75,
+        2.2,
+        "Private S3 bucket\nraw/ inputs\nprocessed/ reserved\nresults/ CSVs\nBlock Public Access | Versioned\nSSE-S3 | Standard",
+        "#fff8e1",
+        edgecolor="#b7791f",
+        fontsize=10,
+    )
+    add_arrow(
+        axis,
+        (2.25, 5.0),
+        (1.98, 5.0),
+        color="#2f855a",
+        arrowstyle="<|-|>",
+    )
+    add_arrow(
+        axis,
+        (1.98, 5.0),
+        (1.98, 1.78),
+        color="#2f855a",
+        arrowstyle="<|-|>",
+    )
+    add_arrow(
+        axis,
+        (1.98, 1.78),
+        (4.0, 1.78),
+        color="#2f855a",
+        arrowstyle="<|-|>",
+    )
+    add_arrow(
+        axis,
+        (8.0, 1.78),
+        (11.55, 1.78),
+        color="#2f855a",
+        arrowstyle="<|-|>",
+    )
+    add_arrow(
+        axis,
+        (11.55, 1.78),
+        (12.0, 4.0),
+        color="#2f855a",
+        arrowstyle="<|-|>",
+    )
+    axis.text(
+        9.75,
+        2.05,
+        "S3 reads and result writes",
+        fontsize=8.5,
+        color="#276749",
+        ha="center",
+        bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.95, "pad": 2},
+        zorder=5,
+    )
+
+    axis.text(
+        0.2,
+        0.35,
+        "Not deployed: Auto Scaling, load balancer, CloudWatch. Subnet CIDRs and S3 endpoint route-table associations still need console confirmation.",
+        fontsize=8,
+        color="#7b341e",
+    )
+
+    OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
+    figure.savefig(OUTPUT_FILE, dpi=200, bbox_inches="tight")
+    plt.close(figure)
+    print(f"Saved {OUTPUT_FILE}")
+
+
+if __name__ == "__main__":
+    build_diagram()

@@ -1,0 +1,166 @@
+# WebAssembly Versus Containers for Serverless Functions
+
+This project compares native Python, Docker, and WebAssembly/WASI for small
+serverless-style workloads. Docker is the container baseline. The workloads are
+Hello World, Mandelbrot generation, matrix multiplication, and text-file
+processing. Benchmarks report function execution time and runtime end-to-end
+time, and verify result hashes where supported.
+
+**Team:** Ahmed Tamer, Alhussein Ahmed, Yahia Ahmed, Youssef Nasser
+
+**Repository:** [Cloud Computing Project](https://github.com/AhmedTH250105/Cloud-Computing-Project)
+
+## Current status
+
+- All four workloads run locally; file processing was also run on EC2.
+- The file-processing runner can download inputs from S3 using the EC2 instance
+  role and upload benchmark and transfer-timing CSVs to S3.
+- The AWS setup includes a custom VPC, an EC2 instance, encrypted EBS, an S3
+  bucket, an S3 gateway endpoint, and an EC2 IAM role.
+- Auto Scaling, a load balancer, CloudWatch, and the final architecture evidence
+  are not yet complete. The architecture image includes the AZ and subnet names
+  verified from the VPC resource map; subnet CIDRs and S3 endpoint route-table
+  associations still need confirmation.
+
+## AWS architecture
+
+![Draft diagram of the deployed AWS architecture](reports/aws_architecture.png)
+
+The deployment is in `eu-north-1` (Europe/Stockholm). The custom
+`cloud-wasm-vpc` (`vpc-00b14d030faf1ff32`) uses CIDR `10.0.0.0/16` and spans
+`eu-north-1a` and `eu-north-1b`. It has public and private subnets in each AZ.
+The resource map shows `cloud-wasm-subnet-public1-eu-north-1a` and
+`cloud-wasm-subnet-public2-eu-north-1b` using `cloud-wasm-rtb-public`; the
+private subnets are `cloud-wasm-subnet-private1-eu-north-1a` and
+`cloud-wasm-subnet-private2-eu-north-1b`, each with an AZ-specific route table.
+The public route table connects to `cloud-wasm-igw`. No NAT Gateway was created.
+The S3 endpoint is `cloud-wasm-vpce-s3`; its exact route-table associations still
+need confirmation. The benchmark EC2 instance is an Ubuntu
+`c7i-flex.large` with a 12 GiB encrypted gp3 root volume and SSH restricted to
+the operator's current public IP.
+The instance uses Availability Zone `eu-north-1a`, subnet
+`subnet-0463ef46b5e7c0b79`, and AMI `ami-040bf97b1644734d8`. The
+`c7i-flex.large` size was selected after the WASI workload was OOM-killed on the
+smaller `t3.small`; the larger instance provides 4 GiB RAM. Setup was performed
+manually; there is no user-data/bootstrap script yet. The EC2 key-pair name is
+`cloud-wasm-ec2-key`.
+
+The private S3 bucket has `raw/`, `processed/`, and `results/` prefixes. Block
+Public Access and versioning are enabled; default encryption is SSE-S3. S3
+Standard is retained because the project data is actively read during benchmark
+runs and analysis. `CloudWasmEc2S3Role` is attached to EC2 and grants scoped
+access to the input and result prefixes. The workflow uses temporary role
+credentials from EC2 instance metadata; no AWS access keys belong in this
+repository.
+
+The current diagram represents the deployed EC2/S3/VPC footprint only. There is
+no Auto Scaling group, load balancer, or CloudWatch dashboard/log group/alarm
+deployed yet.
+
+## Project layout
+
+```text
+benchmarks/       Workload implementations
+data/input/       Deterministic matrix and text inputs
+docker/           Docker image definition
+results/          Raw benchmark CSVs, including EC2 and S3-backed results
+reports/          Charts, architecture image, and progress/final-report drafts
+scripts/          Data/diagram generation, runners, analysis, and report generation
+```
+
+## Local setup (Windows PowerShell)
+
+Use Python 3.13 for the native local environment. Install Docker Desktop and
+the `wasi-python` command for WebAssembly runs.
+
+```powershell
+py -3.13 -m venv venv
+.\venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python -m pip install wasi-python
+```
+
+Generate deterministic inputs and run the benchmarks:
+
+```powershell
+python scripts\generate_matrix_data.py
+python scripts\generate_file_data.py
+docker build -t hello-world-docker -f docker\Dockerfile .
+python scripts\benchmark_runner.py
+python scripts\run_matrix_experiment.py
+python scripts\run_file_experiment.py
+```
+
+Analyze results and regenerate charts:
+
+```powershell
+python scripts\analyze_results.py
+python scripts\analyze_matrix_results.py
+python scripts\analyze_file_results.py
+python scripts\analyze_file_results.py results\file_processing_ec2_results.csv
+python scripts\analyze_file_results.py results\file_processing_s3_results.csv
+```
+
+The file analyzer writes charts under `reports/`. It validates that the
+environment result hashes match before producing summaries.
+
+## S3-backed EC2 experiment
+
+The EC2 instance uses Ubuntu 26.04, Python 3.14.4, Docker, `wasi-python` 0.1.8,
+and Wasmtime 51.0.0. Activate the existing virtual environment, then run from
+the project root. Copy the exact bucket name from the S3 console; do not include
+the `raw/` or `results/` prefix in the bucket argument.
+
+```bash
+cd ~/cloud-wasm-project
+source ~/wasi-venv/bin/activate
+python scripts/run_file_experiment.py --s3-bucket <exact-bucket-name>
+```
+
+The runner downloads `raw/text_small.txt`, `raw/text_medium.txt`, and
+`raw/text_large.txt` to temporary EC2 storage. It records each input download
+time separately, runs five repetitions for each of three datasets and three
+environments (45 trials), checks result hashes, then uploads:
+
+- `results/file_processing_s3_results.csv`
+- `results/file_processing_s3_transfer_results.csv`
+
+Download those objects to the local `results/` directory to analyze and plot
+them. Benchmark end-to-end measurements cover runtime launch and workload
+execution; they exclude the separate S3 download and result-upload operations.
+The recorded S3 download timings are one observation per dataset size, not
+repeated-run averages.
+
+## Results and interpretation
+
+The current progress report is
+[`reports/project_progress_2026-12-18.docx`](reports/project_progress_2026-12-18.docx).
+The final-report working draft is
+[`reports/final_report_draft_2026-12-18.docx`](reports/final_report_draft_2026-12-18.docx).
+The instructor's template was unavailable, so the final report is a draft with
+standard sections and must be adapted to the required template before submission.
+Both documents cover local, EC2, and S3-backed results, setup notes, and remaining
+rubric work. Important comparison limitations:
+
+- Local and EC2 runs use different machines and Python versions; they are not a
+  controlled same-machine comparison.
+- Native Python, Docker, and WASI runtimes also differ in version.
+- Small-workload end-to-end measurements can be dominated by process/runtime
+  startup and cold-start outliers.
+- S3 transfer measurements were taken once per size and should not be used to
+  claim a stable throughput trend.
+
+## Security and cost notes
+
+- Keep the EC2 SSH rule restricted to **My IP**; never open port 22 to
+  `0.0.0.0/0`.
+- Do not commit `.pem` files, AWS credentials, or the local virtual environment.
+- The EC2 instance was left running during the latest work at the operator's
+  request. Stop it when no longer needed; EBS storage can still incur charges
+  while the instance is stopped. AWS credits are not a hard spending cap.
+- The current project IAM setup uses an EC2 role. The rubric's requirement for
+  one IAM user per team member still needs confirmation against the account's
+  managed-access model.
+- Capture the exact EC2 AMI ID and subnet CIDRs, verify the S3 endpoint's
+  route-table associations, and save console evidence before final submission.

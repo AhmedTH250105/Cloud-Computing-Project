@@ -1,0 +1,24 @@
+{
+  "benchmark": "file_processing",
+  "encoding": "utf-8",
+  "datasets": {
+    "small": {
+      "file": "text_small.txt",
+      "target_bytes": 102400,
+      "actual_bytes": 102400,
+      "line_count": 1652
+    },
+    "medium": {
+      "file": "text_medium.txt",
+      "target_bytes": 1048576,
+      "actual_bytes": 1048576,
+      "line_count": 16913
+    },
+    "large": {
+      "file": "text_large.txt",
+      "target_bytes": 5242880,
+      "actual_bytes": 5242880,
+      "line_count": 84563
+    }
+  }
+}
