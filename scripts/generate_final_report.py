@@ -273,7 +273,7 @@ def build_document():
         ("SSH / key pair", "cloud-wasm-ec2-key; inbound TCP/22 restricted to My IP; no HTTP/HTTPS ingress."),
         ("EBS", "12 GiB encrypted gp3 root volume; AWS-managed aws/ebs key; delete on termination enabled."),
         ("S3", "Private bucket; raw/, processed/, and results/ prefixes; Block Public Access, versioning, SSE-S3; Standard storage for active benchmark/analysis data."),
-        ("IAM", "CloudWasmEc2S3Role grants scoped raw input reads and results writes using temporary instance-profile credentials. Four member IAM users are required but not yet provisioned; a read-only S3 group policy template is included in iam/."),
+        ("IAM", "CloudWasmEc2S3Role grants scoped raw input reads and results writes using temporary instance-profile credentials. Four IAM users (ahmed-tamer, alhussein-ahmed, yahia-ahmed, youssef-nasser) were created and verified, each with CloudWasmProjectMemberReadOnly attached directly. No user passwords or access keys were created."),
         ("S3 Gateway Endpoint", "Associated with cloud-wasm-rtb-private1-eu-north-1a and cloud-wasm-rtb-private2-eu-north-1b only; no compute is deployed in those private subnets."),
         ("Network egress", "The EC2 public-subnet route uses the Internet Gateway for S3 API traffic; no NAT Gateway."),
     ], [1.35, 5.55])
@@ -282,8 +282,9 @@ def build_document():
         "OOM-killed on a smaller t3.small instance; 4 GiB RAM resolved the observed "
         "failure. Runtime software was installed manually, and there is not yet a "
         "user-data or bootstrap script. Retain console screenshots as evidence for "
-        "the verified VPC and endpoint configuration. The rubric requires four "
-        "individual IAM users; these have not yet been provisioned."
+        "the verified VPC and endpoint configuration. Four rubric-required IAM "
+        "users were created with the scoped read-only S3 policy and no long-lived "
+        "user credentials."
     )
 
     document.add_heading("4. Experimental method", level=1)

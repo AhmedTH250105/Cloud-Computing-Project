@@ -17,8 +17,8 @@ time, and verify result hashes where supported.
   role and upload benchmark and transfer-timing CSVs to S3.
 - The AWS setup includes a custom VPC, an EC2 instance, encrypted EBS, an S3
   bucket, an S3 gateway endpoint, and an EC2 IAM role.
-- The rubric requires one IAM user per team member. Account-owner provisioning
-  is pending; a read-only, prefix-scoped S3 policy template is in `iam/`.
+- Four IAM users have been created for the team, each with the same
+  prefix-scoped, read-only S3 policy. No passwords or access keys were created.
 - Auto Scaling, a load balancer, CloudWatch, and the final architecture evidence
   are not yet complete. Subnet CIDRs and S3 endpoint route-table associations
   have now been verified from the AWS console.
@@ -60,22 +60,22 @@ access to the input and result prefixes. The workflow uses temporary role
 credentials from EC2 instance metadata; no AWS access keys belong in this
 repository.
 
-## Team IAM setup (pending)
+## Team IAM setup
 
-The rubric requires a separate IAM user for each of the four team members.
-Create a `CloudWasmProjectMembers` IAM group and attach
-[`iam/project_member_read_only_policy.json`](iam/project_member_read_only_policy.json)
-after replacing every instance of `REPLACE_WITH_BUCKET_NAME` with the exact S3
-bucket name. The policy limits members to listing the `raw/` and `results/`
-prefixes and reading objects there; it does not grant writes, EC2 control, or
-IAM administration. Keep the instance-profile role separate: the EC2 role
-already handles benchmark input reads and result uploads.
+The rubric's four IAM users have been created and verified:
+`ahmed-tamer`, `alhussein-ahmed`, `yahia-ahmed`, and `youssef-nasser`. Each user
+has the customer-managed `CloudWasmProjectMemberReadOnly` policy attached
+directly. It permits listing only the `raw/` and `results/` prefixes and reading
+objects there; it does not grant writes, EC2 control, or IAM administration.
+The policy source is
+[`iam/project_member_read_only_policy.json`](iam/project_member_read_only_policy.json);
+replace every `REPLACE_WITH_BUCKET_NAME` placeholder before reusing it.
 
-An account owner should create the four individual IAM users with console access
-only, require a password reset at first sign-in, enforce MFA, and add every user
-to the group. Do not create access keys for these users or put passwords or keys
-in the repository. Provisioning is not complete until the account owner verifies
-the four users and group membership in IAM.
+These IAM users have no console passwords or access keys. The EC2 benchmark
+continues to use its separate instance-profile role for S3 reads and result
+uploads. In this AWS account experience, human console access should be granted
+through the account's Team feature, not by adding console credentials to these
+IAM users. No passwords or access keys belong in the repository.
 
 The current diagram represents the deployed EC2/S3/VPC footprint only. There is
 no Auto Scaling group, load balancer, or CloudWatch dashboard/log group/alarm
@@ -184,8 +184,8 @@ rubric work. Important comparison limitations:
 - The EC2 instance was left running during the latest work at the operator's
   request. Stop it when no longer needed; EBS storage can still incur charges
   while the instance is stopped. AWS credits are not a hard spending cap.
-- The EC2 benchmark uses a role with temporary credentials. The rubric's four
-  member users are not yet provisioned; use the scoped `CloudWasmProjectMembers`
-  group policy template in `iam/`.
+- The EC2 benchmark uses a role with temporary credentials. Four IAM user
+  identities have the scoped read-only policy attached directly; they have no
+  console passwords or access keys.
 - Retain AWS console evidence for the VPC, route tables, S3 endpoint
   associations, and security-group rules before final submission.
