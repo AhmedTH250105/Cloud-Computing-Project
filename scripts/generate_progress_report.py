@@ -266,6 +266,8 @@ def build_document():
          "cloud-wasm-rtb-private2-eu-north-1b. EC2 S3 traffic uses the public "
          "route through the Internet Gateway because its route table is not "
          "associated with the endpoint. No NAT gateway."),
+        ("Route entries", "Public: 0.0.0.0/0 to the Internet Gateway and 10.0.0.0/16 local. Each private route table: Active S3 prefix-list route pl-c3aa4faa -> vpce-048093f3c45fe36be and 10.0.0.0/16 local; no NAT/default internet route."),
+        ("EC2 security group", "cloud-wasm-ec2-sg allows inbound SSH/TCP 22 from one IPv4 /32 and outbound all IPv4 traffic to 0.0.0.0/0. The source IP is omitted from this report."),
         ("Instance", "cloud-wasm-benchmark-ec2; c7i-flex.large; Ubuntu 26.04 LTS; "
          "2 vCPU and 4 GiB RAM."),
         ("Instance choice / AMI", "c7i-flex.large was selected after WASI was OOM-killed "
@@ -417,7 +419,7 @@ def build_document():
         ("B2 EC2 compute gate", "Workload verified", "Real workload ran on EC2; AMI, instance type, AZ, subnet, key pair, and EBS are recorded. Retain console/log evidence, document manual setup, and stop when idle."),
         ("B3 S3 and EBS", "Implemented; verify evidence", "Encrypted EBS root volume and S3 bucket are configured; EC2 role reads raw/ inputs and writes benchmark/transfer CSVs under results/. Capture console evidence of versioning, encryption, and Block Public Access."),
         ("B4 IAM and security", "Implemented; retain evidence", "SSH is restricted to My IP; CloudWasmEc2S3Role uses temporary instance-profile credentials. Four IAM users (ahmed-tamer, alhussein-ahmed, yahia-ahmed, youssef-nasser) were created and verified, each with CloudWasmProjectMemberReadOnly attached directly. No passwords or access keys were created; retain IAM console evidence."),
-        ("B5 VPC networking", "Partial", "Two-AZ subnet CIDRs, public route table, and S3 endpoint associations with both private route tables are documented; retain route-entry and security-group evidence."),
+        ("B5 VPC networking", "Implemented; evidence verified", "Two-AZ subnet CIDRs, public and private route entries, S3 endpoint prefix-list routes, and EC2 security-group ingress/egress were checked against AWS console screenshots. Keep redacted screenshots for submission; the exact public source IP is not included in the report."),
         ("B6 Scaling/availability", "Not started", "Create and test launch template, Auto Scaling group, and load balancer across at least two AZs; monitor cost."),
         ("B7 CloudWatch", "Not started", "Add application logs, dashboard, and at least one alarm."),
         ("C1-C3 Bonus", "Not started", "ECR/ECS workflow, real Lambda work, and deployed CloudFormation template are not yet done."),

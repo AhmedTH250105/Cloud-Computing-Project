@@ -19,9 +19,9 @@ time, and verify result hashes where supported.
   bucket, an S3 gateway endpoint, and an EC2 IAM role.
 - Four IAM users have been created for the team, each with the same
   prefix-scoped, read-only S3 policy. No passwords or access keys were created.
-- Auto Scaling, a load balancer, CloudWatch, and the final architecture evidence
-  are not yet complete. Subnet CIDRs and S3 endpoint route-table associations
-  have now been verified from the AWS console.
+- Route-table entries and security-group rules have now been verified from the
+  AWS console; retain redacted screenshots as submission evidence.
+- Auto Scaling, a load balancer, and CloudWatch are not yet complete.
 
 ## AWS architecture
 
@@ -39,6 +39,10 @@ AZ-specific route tables. The public route table connects to `cloud-wasm-igw`.
 The S3 gateway endpoint `cloud-wasm-vpce-s3` is associated with
 `cloud-wasm-rtb-private1-eu-north-1a` and
 `cloud-wasm-rtb-private2-eu-north-1b`. No NAT Gateway was created. The
+public route table has `0.0.0.0/0` -> Internet Gateway and `10.0.0.0/16` ->
+local routes. Each private route table has an Active S3 prefix-list route
+(`pl-c3aa4faa`) → `vpce-048093f3c45fe36be` and the local route; neither has a
+NAT/default internet route.
 EC2 benchmark is in the public subnet, whose route table is not associated with
 the gateway endpoint, so its S3 API traffic uses the public route through the
 Internet Gateway. The endpoint is not on the current benchmark data path; no
@@ -180,6 +184,9 @@ rubric work. Important comparison limitations:
 
 - Keep the EC2 SSH rule restricted to **My IP**; never open port 22 to
   `0.0.0.0/0`.
+- `cloud-wasm-ec2-sg` allows inbound SSH/TCP 22 from one IPv4 `/32`; outbound
+  allows all IPv4 traffic to `0.0.0.0/0`. The exact source IP is intentionally
+  omitted here. Redact it from screenshots before adding them to a public report.
 - Do not commit `.pem` files, AWS credentials, or the local virtual environment.
 - The EC2 instance was left running during the latest work at the operator's
   request. Stop it when no longer needed; EBS storage can still incur charges

@@ -260,7 +260,7 @@ def build_document():
     )
     add_figure(
         document,
-        "Figure 1. Deployed AWS footprint. Subnet CIDRs and S3 endpoint route-table associations were verified from AWS console screenshots.",
+        "Figure 1. Deployed AWS footprint. Subnet CIDRs, route entries, and S3 endpoint associations were verified from AWS console screenshots.",
         "aws_architecture.png",
         width=6.3,
     )
@@ -276,13 +276,15 @@ def build_document():
         ("IAM", "CloudWasmEc2S3Role grants scoped raw input reads and results writes using temporary instance-profile credentials. Four IAM users (ahmed-tamer, alhussein-ahmed, yahia-ahmed, youssef-nasser) were created and verified, each with CloudWasmProjectMemberReadOnly attached directly. No user passwords or access keys were created."),
         ("S3 Gateway Endpoint", "Associated with cloud-wasm-rtb-private1-eu-north-1a and cloud-wasm-rtb-private2-eu-north-1b only; no compute is deployed in those private subnets."),
         ("Network egress", "The EC2 public-subnet route uses the Internet Gateway for S3 API traffic; no NAT Gateway."),
+        ("Route entries", "Public table: 0.0.0.0/0 to the Internet Gateway and 10.0.0.0/16 local. Each private table: S3 prefix list pl-c3aa4faa -> vpce-048093f3c45fe36be and 10.0.0.0/16 local; no NAT/default internet route."),
+        ("Security group", "cloud-wasm-ec2-sg permits inbound SSH/TCP 22 from a single IPv4 /32 and outbound all IPv4 traffic to 0.0.0.0/0. Exact source IP omitted."),
     ], [1.35, 5.55])
     document.add_paragraph(
         "The c7i-flex.large instance was selected after the WASI workload was "
         "OOM-killed on a smaller t3.small instance; 4 GiB RAM resolved the observed "
         "failure. Runtime software was installed manually, and there is not yet a "
-        "user-data or bootstrap script. Retain console screenshots as evidence for "
-        "the verified VPC and endpoint configuration. Four rubric-required IAM "
+        "user-data or bootstrap script. Retain redacted console screenshots as "
+        "evidence for the verified VPC, endpoint routes, and security-group rules. Four rubric-required IAM "
         "users were created with the scoped read-only S3 policy and no long-lived "
         "user credentials."
     )
