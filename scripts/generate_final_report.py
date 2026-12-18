@@ -248,13 +248,19 @@ def build_document():
         "The deployment is in eu-north-1 (Europe/Stockholm). It uses the custom "
         "VPC cloud-wasm-vpc (10.0.0.0/16), public and private subnets in "
         "eu-north-1a and eu-north-1b, an Internet Gateway, an S3 Gateway Endpoint, "
-        "one Ubuntu EC2 instance, encrypted gp3 EBS, and a private S3 bucket. The "
+        "one Ubuntu EC2 instance, encrypted gp3 EBS, and a private S3 bucket. "
+        "The public subnet CIDRs are 10.0.0.0/20 and 10.0.16.0/20; private subnet "
+        "CIDRs are 10.0.128.0/20 and 10.0.144.0/20. The S3 endpoint is associated "
+        "with cloud-wasm-rtb-private1-eu-north-1a and "
+        "cloud-wasm-rtb-private2-eu-north-1b. The EC2 benchmark is in the public "
+        "subnet, whose route table is not associated with the endpoint, so its "
+        "S3 API traffic uses the public route through the Internet Gateway. The "
         "EC2 instance uses the CloudWasmEc2S3Role instance profile; no long-lived "
         "AWS access key is used by the benchmark."
     )
     add_figure(
         document,
-        "Figure 1. Deployed AWS footprint. The exact subnet CIDRs and S3 endpoint route-table associations remain to be confirmed.",
+        "Figure 1. Deployed AWS footprint. Subnet CIDRs and S3 endpoint route-table associations were verified from AWS console screenshots.",
         "aws_architecture.png",
         width=6.3,
     )
@@ -268,14 +274,15 @@ def build_document():
         ("EBS", "12 GiB encrypted gp3 root volume; AWS-managed aws/ebs key; delete on termination enabled."),
         ("S3", "Private bucket; raw/, processed/, and results/ prefixes; Block Public Access, versioning, SSE-S3; Standard storage for active benchmark/analysis data."),
         ("IAM", "CloudWasmEc2S3Role grants scoped raw input reads and results writes using temporary instance-profile credentials. Four member IAM users are required but not yet provisioned; a read-only S3 group policy template is included in iam/."),
-        ("Network egress", "Public route via Internet Gateway; S3 Gateway Endpoint; no NAT Gateway."),
+        ("S3 Gateway Endpoint", "Associated with cloud-wasm-rtb-private1-eu-north-1a and cloud-wasm-rtb-private2-eu-north-1b only; no compute is deployed in those private subnets."),
+        ("Network egress", "The EC2 public-subnet route uses the Internet Gateway for S3 API traffic; no NAT Gateway."),
     ], [1.35, 5.55])
     document.add_paragraph(
         "The c7i-flex.large instance was selected after the WASI workload was "
         "OOM-killed on a smaller t3.small instance; 4 GiB RAM resolved the observed "
         "failure. Runtime software was installed manually, and there is not yet a "
-        "user-data or bootstrap script. The subnet CIDRs and exact S3 endpoint "
-        "route associations remain to be confirmed. The rubric requires four "
+        "user-data or bootstrap script. Retain console screenshots as evidence for "
+        "the verified VPC and endpoint configuration. The rubric requires four "
         "individual IAM users; these have not yet been provisioned."
     )
 
@@ -470,9 +477,9 @@ def build_document():
         "Repeat S3 transfers and benchmark runs with randomized order and report confidence intervals.",
         "Separate cold-start from warm-run measurements and record CPU and memory use.",
         "Use an explicitly controlled Python/WASI build and document all interpreter versions.",
-        "Capture exact subnet CIDRs and S3 endpoint route-table associations; automate EC2 setup.",
+        "Retain console evidence for the verified VPC and endpoint associations; automate EC2 setup.",
         "Complete CloudWatch logs, dashboard, and alarm; assess whether time and budget permit tested multi-AZ Auto Scaling and a load balancer.",
-        "Before submission, move this draft into the instructor's required template and add the repository URL, team names, and approved-topic wording.",
+        "Before submission, review the standard-format draft against any final instructor guidance and verify the included team, repository, citations, and results.",
     ])
 
     document.add_heading("References", level=1)

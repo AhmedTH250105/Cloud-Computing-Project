@@ -45,6 +45,7 @@ def add_arrow(
     color="#334e68",
     connectionstyle="arc3,rad=0",
     arrowstyle="-|>",
+    zorder=4,
 ):
     arrow = FancyArrowPatch(
         start,
@@ -54,7 +55,7 @@ def add_arrow(
         linewidth=1.7,
         color=color,
         connectionstyle=connectionstyle,
-        zorder=4,
+        zorder=zorder,
     )
     axis.add_patch(arrow)
 
@@ -136,7 +137,7 @@ def build_diagram():
         5.0,
         3.85,
         1.85,
-        "Public subnet\ncloud-wasm-subnet-public1-eu-north-1a\nEC2: c7i-flex.large | Ubuntu 26.04\nSubnet: subnet-0463ef46b5e7c0b79\nAMI: ami-040bf97b1644734d8\nDocker | WASI | 12 GiB encrypted gp3 EBS\nCloudWasmEc2S3Role\nRoute: cloud-wasm-rtb-public",
+        "Public subnet\ncloud-wasm-subnet-public1-eu-north-1a\nCIDR: 10.0.0.0/20\nEC2: c7i-flex.large | Ubuntu 26.04\nSubnet: subnet-0463ef46b5e7c0b79\nAMI: ami-040bf97b1644734d8\nDocker | WASI | 12 GiB encrypted gp3 EBS\nCloudWasmEc2S3Role\nRoute: cloud-wasm-rtb-public",
         "#e3f2fd",
         fontsize=8.5,
     )
@@ -146,7 +147,7 @@ def build_diagram():
         3.2,
         3.85,
         1.5,
-        "Private subnet\ncloud-wasm-subnet-private1-eu-north-1a\nRoute: cloud-wasm-rtb-private1-eu-north-1a\nNo compute deployed",
+        "Private subnet\ncloud-wasm-subnet-private1-eu-north-1a\nCIDR: 10.0.128.0/20\nRoute: cloud-wasm-rtb-private1-eu-north-1a\nNo compute deployed",
         "#edf2f7",
         fontsize=8.2,
     )
@@ -156,7 +157,7 @@ def build_diagram():
         5.0,
         3.85,
         1.85,
-        "Public subnet\ncloud-wasm-subnet-public2-eu-north-1b\nRoute: cloud-wasm-rtb-public\nNo EC2 / load balancer deployed",
+        "Public subnet\ncloud-wasm-subnet-public2-eu-north-1b\nCIDR: 10.0.16.0/20\nRoute: cloud-wasm-rtb-public\nNo EC2 / load balancer deployed",
         "#e3f2fd",
         fontsize=8.5,
     )
@@ -166,21 +167,21 @@ def build_diagram():
         3.2,
         3.85,
         1.5,
-        "Private subnet\ncloud-wasm-subnet-private2-eu-north-1b\nRoute: cloud-wasm-rtb-private2-eu-north-1b\nNo compute deployed",
+        "Private subnet\ncloud-wasm-subnet-private2-eu-north-1b\nCIDR: 10.0.144.0/20\nRoute: cloud-wasm-rtb-private2-eu-north-1b\nNo compute deployed",
         "#edf2f7",
         fontsize=8.2,
     )
 
     add_box(
         axis,
-        4.0,
+        3.65,
         1.35,
-        4.0,
+        4.7,
         0.85,
-        "cloud-wasm-vpce-s3 | S3 Gateway Endpoint\nS3 data path; no NAT Gateway",
+        "cloud-wasm-vpce-s3 | S3 Gateway Endpoint\nAssociated with the two private route tables only\nNo workload deployed in those subnets",
         "#e6fffa",
         edgecolor="#2f855a",
-        fontsize=9.5,
+        fontsize=8.8,
     )
 
     add_box(
@@ -204,7 +205,7 @@ def build_diagram():
         fontsize=9,
     )
     add_arrow(axis, (0.7, 6.2), (0.7, 5.66))
-    add_arrow(axis, (1.55, 5.28), (2.25, 5.28))
+    add_arrow(axis, (1.55, 5.28), (2.25, 5.28), arrowstyle="<|-|>")
     axis.text(
         1.78,
         5.48,
@@ -227,44 +228,33 @@ def build_diagram():
     )
     add_arrow(
         axis,
-        (2.25, 5.0),
-        (1.98, 5.0),
+        (0.8, 4.9),
+        (0.8, 0.65),
         color="#2f855a",
         arrowstyle="<|-|>",
+        zorder=1,
     )
     add_arrow(
         axis,
-        (1.98, 5.0),
-        (1.98, 1.78),
+        (0.8, 0.65),
+        (13.35, 0.65),
         color="#2f855a",
         arrowstyle="<|-|>",
+        zorder=1,
     )
     add_arrow(
         axis,
-        (1.98, 1.78),
-        (4.0, 1.78),
+        (13.35, 0.65),
+        (13.35, 4.0),
         color="#2f855a",
         arrowstyle="<|-|>",
-    )
-    add_arrow(
-        axis,
-        (8.0, 1.78),
-        (11.55, 1.78),
-        color="#2f855a",
-        arrowstyle="<|-|>",
-    )
-    add_arrow(
-        axis,
-        (11.55, 1.78),
-        (12.0, 4.0),
-        color="#2f855a",
-        arrowstyle="<|-|>",
+        zorder=1,
     )
     axis.text(
-        9.75,
-        2.05,
-        "S3 reads and result writes",
-        fontsize=8.5,
+        7.4,
+        0.82,
+        "EC2 S3 traffic uses the public route / IGW, not the gateway endpoint",
+        fontsize=7.8,
         color="#276749",
         ha="center",
         bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.95, "pad": 2},
@@ -274,7 +264,7 @@ def build_diagram():
     axis.text(
         0.2,
         0.35,
-        "Not deployed: Auto Scaling, load balancer, CloudWatch. Subnet CIDRs and S3 endpoint route-table associations still need console confirmation.",
+        "Not deployed: Auto Scaling, load balancer, CloudWatch. VPC and endpoint details verified from AWS console; retain screenshots as evidence.",
         fontsize=8,
         color="#7b341e",
     )

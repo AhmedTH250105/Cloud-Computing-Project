@@ -20,9 +20,8 @@ time, and verify result hashes where supported.
 - The rubric requires one IAM user per team member. Account-owner provisioning
   is pending; a read-only, prefix-scoped S3 policy template is in `iam/`.
 - Auto Scaling, a load balancer, CloudWatch, and the final architecture evidence
-  are not yet complete. The architecture image includes the AZ and subnet names
-  verified from the VPC resource map; subnet CIDRs and S3 endpoint route-table
-  associations still need confirmation.
+  are not yet complete. Subnet CIDRs and S3 endpoint route-table associations
+  have now been verified from the AWS console.
 
 ## AWS architecture
 
@@ -30,17 +29,23 @@ time, and verify result hashes where supported.
 
 The deployment is in `eu-north-1` (Europe/Stockholm). The custom
 `cloud-wasm-vpc` (`vpc-00b14d030faf1ff32`) uses CIDR `10.0.0.0/16` and spans
-`eu-north-1a` and `eu-north-1b`. It has public and private subnets in each AZ.
-The resource map shows `cloud-wasm-subnet-public1-eu-north-1a` and
-`cloud-wasm-subnet-public2-eu-north-1b` using `cloud-wasm-rtb-public`; the
-private subnets are `cloud-wasm-subnet-private1-eu-north-1a` and
-`cloud-wasm-subnet-private2-eu-north-1b`, each with an AZ-specific route table.
-The public route table connects to `cloud-wasm-igw`. No NAT Gateway was created.
-The S3 endpoint is `cloud-wasm-vpce-s3`; its exact route-table associations still
-need confirmation. The benchmark EC2 instance is an Ubuntu
-`c7i-flex.large` with a 12 GiB encrypted gp3 root volume and SSH restricted to
-the operator's current public IP.
-The instance uses Availability Zone `eu-north-1a`, subnet
+`eu-north-1a` and `eu-north-1b`. Its public subnets are
+`cloud-wasm-subnet-public1-eu-north-1a` (`10.0.0.0/20`) and
+`cloud-wasm-subnet-public2-eu-north-1b` (`10.0.16.0/20`); both use
+`cloud-wasm-rtb-public`. The private subnets are
+`cloud-wasm-subnet-private1-eu-north-1a` (`10.0.128.0/20`) and
+`cloud-wasm-subnet-private2-eu-north-1b` (`10.0.144.0/20`), with
+AZ-specific route tables. The public route table connects to `cloud-wasm-igw`.
+The S3 gateway endpoint `cloud-wasm-vpce-s3` is associated with
+`cloud-wasm-rtb-private1-eu-north-1a` and
+`cloud-wasm-rtb-private2-eu-north-1b`. No NAT Gateway was created. The
+EC2 benchmark is in the public subnet, whose route table is not associated with
+the gateway endpoint, so its S3 API traffic uses the public route through the
+Internet Gateway. The endpoint is not on the current benchmark data path; no
+compute is deployed in its associated private subnets. The benchmark EC2
+instance is an Ubuntu `c7i-flex.large` with a 12 GiB encrypted gp3 root volume
+and SSH restricted to the operator's current public IP. It uses Availability
+Zone `eu-north-1a`, subnet
 `subnet-0463ef46b5e7c0b79`, and AMI `ami-040bf97b1644734d8`. The
 `c7i-flex.large` size was selected after the WASI workload was OOM-killed on the
 smaller `t3.small`; the larger instance provides 4 GiB RAM. Setup was performed
@@ -182,5 +187,5 @@ rubric work. Important comparison limitations:
 - The EC2 benchmark uses a role with temporary credentials. The rubric's four
   member users are not yet provisioned; use the scoped `CloudWasmProjectMembers`
   group policy template in `iam/`.
-- Capture the exact EC2 AMI ID and subnet CIDRs, verify the S3 endpoint's
-  route-table associations, and save console evidence before final submission.
+- Retain AWS console evidence for the VPC, route tables, S3 endpoint
+  associations, and security-group rules before final submission.

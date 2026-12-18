@@ -258,9 +258,14 @@ def build_document():
     document.add_heading("EC2 deployment and cloud experiment", level=1)
     add_table(document, ["Setting", "Recorded configuration"], [
         ("AWS Region", "Europe (Stockholm), eu-north-1"),
-        ("Network", "Custom cloud-wasm-vpc (vpc-00b14d030faf1ff32), 10.0.0.0/16; "
-         "eu-north-1a/b. Public subnets use cloud-wasm-rtb-public; private subnets "
-         "use AZ-specific route tables. Internet gateway and S3 endpoint present; no NAT gateway."),
+        ("Network", "Custom cloud-wasm-vpc (vpc-00b14d030faf1ff32), 10.0.0.0/16. "
+         "eu-north-1a: public 10.0.0.0/20, private 10.0.128.0/20; "
+         "eu-north-1b: public 10.0.16.0/20, private 10.0.144.0/20. Public "
+         "subnets use cloud-wasm-rtb-public; the S3 endpoint is associated with "
+         "cloud-wasm-rtb-private1-eu-north-1a and "
+         "cloud-wasm-rtb-private2-eu-north-1b. EC2 S3 traffic uses the public "
+         "route through the Internet Gateway because its route table is not "
+         "associated with the endpoint. No NAT gateway."),
         ("Instance", "cloud-wasm-benchmark-ec2; c7i-flex.large; Ubuntu 26.04 LTS; "
          "2 vCPU and 4 GiB RAM."),
         ("Instance choice / AMI", "c7i-flex.large was selected after WASI was OOM-killed "
@@ -352,10 +357,11 @@ def build_document():
     document.add_heading("AWS architecture diagram (draft)", level=1)
     document.add_paragraph(
         "This diagram reflects the deployed VPC, EC2, EBS, IAM role, S3 bucket, "
-        "Internet Gateway, and S3 Gateway Endpoint. The AZ/subnet names are based "
-        "on the VPC resource map; EC2 placement and AMI are based on instance "
-        "details. Subnet CIDRs and exact S3 endpoint route-table associations still "
-        "need confirmation."
+        "Internet Gateway, and S3 Gateway Endpoint. Subnet CIDRs and the private "
+        "route-table associations for the endpoint were verified from AWS console "
+        "screenshots. EC2's S3 traffic uses the public route through the Internet "
+        "Gateway; the endpoint is not associated with the EC2 subnet's route table. "
+        "Retain the screenshots as supporting evidence."
     )
     add_chart(document, "Current deployed AWS footprint; scaling and monitoring are not deployed.", "aws_architecture.png")
     document.add_heading("Charts", level=1)
@@ -407,11 +413,11 @@ def build_document():
         ("A2 Working prototype", "Substantially done", "Four local workloads run; file-processing workload also ran end-to-end on EC2."),
         ("A3 Results vs baseline", "Draft complete", "The final-report draft contains Docker/native/WASI comparison tables, charts, measured results, and limitations; review interpretation and adapt to the instructor template if supplied."),
         ("A4 Reproducibility", "Substantially done", "README, commands, requirements, data, scripts, results, and reports are in the GitHub repository; a fresh-clone setup has not yet been tested."),
-        ("B1 Architecture", "Draft", "Diagram updated from the resource map with verified AZ/subnet/route-table names; confirm subnet CIDRs and S3 endpoint route associations."),
+        ("B1 Architecture", "Updated draft", "Diagram now includes verified subnet CIDRs and the S3 endpoint's two private route-table associations; retain console screenshots as evidence."),
         ("B2 EC2 compute gate", "Workload verified", "Real workload ran on EC2; AMI, instance type, AZ, subnet, key pair, and EBS are recorded. Retain console/log evidence, document manual setup, and stop when idle."),
         ("B3 S3 and EBS", "Implemented; verify evidence", "Encrypted EBS root volume and S3 bucket are configured; EC2 role reads raw/ inputs and writes benchmark/transfer CSVs under results/. Capture console evidence of versioning, encryption, and Block Public Access."),
         ("B4 IAM and security", "Partial", "SSH is restricted to My IP; least-privilege CloudWasmEc2S3Role uses temporary instance-profile credentials. The rubric requires four member IAM users; create console-only users, require MFA, and add them to CloudWasmProjectMembers using iam/project_member_read_only_policy.json. Do not create user access keys."),
-        ("B5 VPC networking", "Partial", "Resource map confirms two AZs and named public/private subnets; document route intent and verify endpoint associations/security groups."),
+        ("B5 VPC networking", "Partial", "Two-AZ subnet CIDRs, public route table, and S3 endpoint associations with both private route tables are documented; retain route-entry and security-group evidence."),
         ("B6 Scaling/availability", "Not started", "Create and test launch template, Auto Scaling group, and load balancer across at least two AZs; monitor cost."),
         ("B7 CloudWatch", "Not started", "Add application logs, dashboard, and at least one alarm."),
         ("C1-C3 Bonus", "Not started", "ECR/ECS workflow, real Lambda work, and deployed CloudFormation template are not yet done."),
