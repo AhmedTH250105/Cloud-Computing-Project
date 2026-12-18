@@ -421,7 +421,7 @@ def build_document():
         ("B4 IAM and security", "Implemented; retain evidence", "SSH is restricted to My IP; CloudWasmEc2S3Role uses temporary instance-profile credentials. Four IAM users (ahmed-tamer, alhussein-ahmed, yahia-ahmed, youssef-nasser) were created and verified, each with CloudWasmProjectMemberReadOnly attached directly. No passwords or access keys were created; retain IAM console evidence."),
         ("B5 VPC networking", "Implemented; evidence verified", "Two-AZ subnet CIDRs, public and private route entries, S3 endpoint prefix-list routes, and EC2 security-group ingress/egress were checked against AWS console screenshots. Keep redacted screenshots for submission; the exact public source IP is not included in the report."),
         ("B6 Scaling/availability", "Not started", "Create and test launch template, Auto Scaling group, and load balancer across at least two AZs; monitor cost."),
-        ("B7 CloudWatch", "Not started", "Add application logs, dashboard, and at least one alarm."),
+        ("B7 CloudWatch", "Implementation prepared; deployment pending", "The file-processing runner writes timestamped application logs; CloudWatch Agent config and dashboard template are in cloudwatch/. Still attach CloudWatchAgentServerPolicy to the EC2 role, install/start the agent, verify logs/metrics, create the dashboard, and set a CPU alarm."),
         ("C1-C3 Bonus", "Not started", "ECR/ECS workflow, real Lambda work, and deployed CloudFormation template are not yet done."),
         ("D1-D2 Delivery", "D1 draft; D2 pending", "A standard-format final-report draft exists because no instructor template was provided. Review/finalize D1; prepare presentation and live AWS demonstration last."),
     ], [1.45, 1.2, 4.75])

@@ -2,6 +2,7 @@ import argparse
 import csv
 import hashlib
 import json
+import logging
 import re
 import subprocess
 import sys
@@ -11,6 +12,8 @@ from pathlib import Path
 
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
+LOG_FILE = PROJECT_DIR / "logs" / "file_processing.log"
+LOGGER = logging.getLogger("cloud_wasm.file_processing")
 BENCHMARK_FILE = PROJECT_DIR / "benchmarks" / "file_processing.py"
 DATA_DIR = PROJECT_DIR / "data" / "input"
 RESULTS_FILE = PROJECT_DIR / "results" / "file_processing_results.csv"
@@ -32,6 +35,26 @@ RESULT_COLUMNS = [
 ]
 EXECUTION_TIME_PATTERN = re.compile(r"Execution Time:\s*([\d.]+)\s*ms")
 RESULT_HASH_PATTERN = re.compile(r"Result SHA256:\s*([0-9a-f]{64})")
+
+
+def configure_logging(log_file=LOG_FILE):
+    log_file.parent.mkdir(parents=True, exist_ok=True)
+    formatter = logging.Formatter(
+        "%(asctime)s %(levelname)s %(message)s",
+        datefmt="%Y-%m-%dT%H:%M:%S",
+    )
+    file_handler = logging.FileHandler(log_file, encoding="utf-8")
+    file_handler.setFormatter(formatter)
+    console_handler = logging.StreamHandler(sys.stdout)
+    console_handler.setFormatter(formatter)
+
+    for handler in LOGGER.handlers[:]:
+        LOGGER.removeHandler(handler)
+        handler.close()
+    LOGGER.setLevel(logging.INFO)
+    LOGGER.addHandler(file_handler)
+    LOGGER.addHandler(console_handler)
+    LOGGER.propagate = False
 
 
 def build_command(environment, dataset_name, data_dir=DATA_DIR, docker_mount=False):
@@ -112,9 +135,13 @@ def run_experiments(data_dir=DATA_DIR, docker_mount=False):
                 f"Missing {dataset_file}; run scripts/generate_file_data.py first"
             )
 
-        print(f"\nFile dataset: {dataset_name} ({dataset_file.stat().st_size} bytes)")
+        LOGGER.info(
+            "File dataset: %s (%d bytes)",
+            dataset_name,
+            dataset_file.stat().st_size,
+        )
         for environment in ENVIRONMENTS:
-            print(f"Testing {environment}...")
+            LOGGER.info("Testing %s", environment)
             command = build_command(
                 environment, dataset_name, data_dir, docker_mount
             )
@@ -149,10 +176,12 @@ def run_experiments(data_dir=DATA_DIR, docker_mount=False):
                         result_hash,
                     ]
                 )
-                print(
-                    f"  Run {repetition}: "
-                    f"end-to-end = {end_to_end_time:.3f} ms | "
-                    f"function = {function_time:.3f} ms"
+                LOGGER.info(
+                    "Run %d: end-to-end=%.3f ms function=%.3f ms result_sha256=%s",
+                    repetition,
+                    end_to_end_time,
+                    function_time,
+                    result_hash,
                 )
 
     return rows
@@ -197,9 +226,12 @@ def run_s3_experiments(bucket, region):
                     content_hash,
                 ]
             )
-            print(
-                f"Downloaded s3://{bucket}/{object_key}: "
-                f"{local_file.stat().st_size} bytes in {download_time:.3f} ms"
+            LOGGER.info(
+                "Downloaded s3://%s/%s: %d bytes in %.3f ms",
+                bucket,
+                object_key,
+                local_file.stat().st_size,
+                download_time,
             )
 
         rows = run_experiments(data_dir, docker_mount=True)
@@ -227,14 +259,15 @@ def run_s3_experiments(bucket, region):
         bucket,
         "results/file_processing_s3_transfer_results.csv",
     )
-    print("\nAll S3-backed file-processing experiments passed.")
-    print(
-        f"Benchmark results uploaded to "
-        f"s3://{bucket}/results/file_processing_s3_results.csv"
+    LOGGER.info("All S3-backed file-processing experiments passed")
+    LOGGER.info(
+        "Benchmark results uploaded to s3://%s/results/file_processing_s3_results.csv",
+        bucket,
     )
-    print(
-        f"S3 input transfer timings uploaded to "
-        f"s3://{bucket}/results/file_processing_s3_transfer_results.csv"
+    LOGGER.info(
+        "S3 input transfer timings uploaded to "
+        "s3://%s/results/file_processing_s3_transfer_results.csv",
+        bucket,
     )
 
 
@@ -249,14 +282,20 @@ def main():
     parser.add_argument("--aws-region", default="eu-north-1")
     args = parser.parse_args()
 
-    if args.s3_bucket:
-        run_s3_experiments(args.s3_bucket, args.aws_region)
-        return
+    configure_logging()
+    LOGGER.info("Starting file-processing experiment")
+    try:
+        if args.s3_bucket:
+            run_s3_experiments(args.s3_bucket, args.aws_region)
+            return
 
-    rows = run_experiments()
-    save_csv(RESULTS_FILE, RESULT_COLUMNS, rows)
-    print("\nAll file-processing experiments passed.")
-    print(f"Results saved to: {RESULTS_FILE}")
+        rows = run_experiments()
+        save_csv(RESULTS_FILE, RESULT_COLUMNS, rows)
+        LOGGER.info("All file-processing experiments passed")
+        LOGGER.info("Results saved to %s", RESULTS_FILE)
+    except Exception:
+        LOGGER.exception("File-processing experiment failed")
+        raise
 
 
 if __name__ == "__main__":

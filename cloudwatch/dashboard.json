@@ -1,0 +1,40 @@
+{
+  "widgets": [
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "metrics": [
+          [
+            "AWS/EC2",
+            "CPUUtilization",
+            "InstanceId",
+            "REPLACE_WITH_INSTANCE_ID",
+            {
+              "stat": "Average",
+              "label": "CPU utilization"
+            }
+          ],
+          [
+            "CWAgent",
+            "mem_used_percent",
+            "InstanceId",
+            "REPLACE_WITH_INSTANCE_ID",
+            {
+              "stat": "Average",
+              "label": "Memory used"
+            }
+          ]
+        ],
+        "view": "timeSeries",
+        "stacked": false,
+        "region": "eu-north-1",
+        "period": 300,
+        "title": "Cloud WASM EC2 CPU and Memory"
+      }
+    }
+  ]
+}

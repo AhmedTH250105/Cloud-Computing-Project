@@ -19,9 +19,9 @@ time, and verify result hashes where supported.
   bucket, an S3 gateway endpoint, and an EC2 IAM role.
 - Four IAM users have been created for the team, each with the same
   prefix-scoped, read-only S3 policy. No passwords or access keys were created.
-- Route-table entries and security-group rules have now been verified from the
-  AWS console; retain redacted screenshots as submission evidence.
-- Auto Scaling, a load balancer, and CloudWatch are not yet complete.
+- B5 route-table entries and security-group rules are verified. CloudWatch
+  configuration is prepared but not yet deployed or verified.
+- Auto Scaling and a load balancer are not yet complete.
 
 ## AWS architecture
 
@@ -91,6 +91,7 @@ deployed yet.
 benchmarks/       Workload implementations
 data/input/       Deterministic matrix and text inputs
 docker/           Docker image definition
+cloudwatch/       CloudWatch Agent and dashboard configuration
 iam/              Least-privilege team policy template
 results/          Raw benchmark CSVs, including EC2 and S3-backed results
 reports/          Charts, architecture image, and progress/final-report drafts
@@ -160,6 +161,43 @@ them. Benchmark end-to-end measurements cover runtime launch and workload
 execution; they exclude the separate S3 download and result-upload operations.
 The recorded S3 download timings are one observation per dataset size, not
 repeated-run averages.
+
+## CloudWatch logging and monitoring (B7)
+
+The file-processing runner writes timestamped application events to
+`logs/file_processing.log` and the console. The `logs/` directory is ignored by
+Git. To ship these logs and collect EC2 memory/disk metrics:
+
+1. In IAM, attach the AWS-managed `CloudWatchAgentServerPolicy` to the
+   `CloudWasmEc2S3Role` **instance role**. Do not attach it to the four
+   read-only member users.
+2. On the EC2 instance, from `~/cloud-wasm-project`, install and start the
+   CloudWatch Agent:
+
+   ```bash
+   cd /tmp
+   wget https://amazoncloudwatch-agent.s3.amazonaws.com/ubuntu/amd64/latest/amazon-cloudwatch-agent.deb
+   sudo dpkg -i -E ./amazon-cloudwatch-agent.deb
+   cd ~/cloud-wasm-project
+   sudo /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl \
+     -a fetch-config -m ec2 \
+     -c file:/home/ubuntu/cloud-wasm-project/cloudwatch/amazon-cloudwatch-agent.json -s
+   rm -f /tmp/amazon-cloudwatch-agent.deb
+   ```
+
+   The config sends application logs to `/cloud-wasm-project/application`
+   (14-day retention) and memory/disk metrics to the `CWAgent` namespace every
+   60 seconds. It uses the instance role; no static AWS credentials are needed.
+3. Run the file-processing experiment on EC2 again. In CloudWatch Logs, verify
+   that `/cloud-wasm-project/application` has a stream named for the instance
+   and contains timestamped run events.
+4. Create dashboard `CloudWasm-EC2-Overview` from
+   `cloudwatch/dashboard.json`, replacing `REPLACE_WITH_INSTANCE_ID` with the
+   EC2 instance ID. It displays EC2 CPU and CloudWatch Agent memory metrics.
+5. Create alarm `CloudWasm-EC2-HighCPU` for that instance’s `AWS/EC2`
+   `CPUUtilization`: threshold at or above 80% for five consecutive one-minute
+   periods. The alarm can be verified in `OK` or `INSUFFICIENT_DATA` until the
+   instance has sufficient metric data; no notification topic is configured.
 
 ## Results and interpretation
 
