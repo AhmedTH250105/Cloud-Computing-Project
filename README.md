@@ -20,8 +20,8 @@ time, and verify result hashes where supported.
 - Four IAM users have been created for the team, each with the same
   prefix-scoped, read-only S3 policy. No passwords or access keys were created.
 - B5 route-table entries and security-group rules are verified. B7 CloudWatch
-  logging, the CPU/memory dashboard, and the CPU alarm are deployed; the new
-  alarm is waiting for enough datapoints to establish its state.
+  logging, the CPU/memory dashboard, and the CPU alarm are deployed; the alarm
+  has been verified in the `OK` state.
 - Auto Scaling and a load balancer are not yet complete.
 
 ## AWS architecture
@@ -169,9 +169,9 @@ The file-processing runner writes timestamped application events to
 `logs/file_processing.log` and the console. The `logs/` directory is ignored by
 Git. The CloudWatch Agent is running on EC2; its log stream, CPU/memory
 dashboard, and CPU alarm have been verified in the console. The alarm is
-currently `INSUFFICIENT_DATA` while it gathers its first datapoints. The test
-run logged Native Python and Docker results, then recorded a failure because
-`wasi-python` is not installed in the EC2 project folder.
+in the `OK` state after receiving CPU datapoints. The test run logged Native
+Python and Docker results, then recorded a failure because `wasi-python` is not
+installed in the EC2 project folder.
 
 To reproduce the setup:
 
