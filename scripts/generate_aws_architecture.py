@@ -61,8 +61,8 @@ def add_arrow(
 
 
 def build_diagram():
-    figure, axis = plt.subplots(figsize=(15, 9))
-    axis.set_xlim(0, 15)
+    figure, axis = plt.subplots(figsize=(17, 9))
+    axis.set_xlim(0, 17)
     axis.set_ylim(0, 9)
     axis.axis("off")
     figure.patch.set_facecolor("white")
@@ -70,7 +70,7 @@ def build_diagram():
     axis.text(
         0.35,
         8.6,
-        "Deployed AWS benchmark architecture (current scope)",
+        "Deployed AWS benchmark and B6 availability architecture",
         fontsize=18,
         fontweight="bold",
         color="#102a43",
@@ -137,9 +137,9 @@ def build_diagram():
         5.0,
         3.85,
         1.85,
-        "Public subnet\ncloud-wasm-subnet-public1-eu-north-1a\nCIDR: 10.0.0.0/20\nEC2: c7i-flex.large | Ubuntu 26.04\nSubnet: subnet-0463ef46b5e7c0b79\nAMI: ami-040bf97b1644734d8\nDocker | WASI | 12 GiB encrypted gp3 EBS\nCloudWasmEc2S3Role\nRoute: cloud-wasm-rtb-public",
+        "Public subnet\ncloud-wasm-subnet-public1-eu-north-1a\nCIDR: 10.0.0.0/20\nB6 ALB node | HTTP:80\nBenchmark EC2: c7i-flex.large\nDocker | WASI | 12 GiB encrypted gp3\nCloudWasmEc2S3Role | public route",
         "#e3f2fd",
-        fontsize=8.5,
+        fontsize=8.1,
     )
     add_box(
         axis,
@@ -147,9 +147,9 @@ def build_diagram():
         3.2,
         3.85,
         1.5,
-        "Private subnet\ncloud-wasm-subnet-private1-eu-north-1a\nCIDR: 10.0.128.0/20\nRoute: cloud-wasm-rtb-private1-eu-north-1a\nNo compute deployed",
+        "Private subnet\ncloud-wasm-subnet-private1-eu-north-1a\nCIDR: 10.0.128.0/20\nB6 ASG: t3.micro | HTTP:8080\n8 GiB encrypted gp3 | no NAT",
         "#edf2f7",
-        fontsize=8.2,
+        fontsize=7.8,
     )
     add_box(
         axis,
@@ -157,9 +157,9 @@ def build_diagram():
         5.0,
         3.85,
         1.85,
-        "Public subnet\ncloud-wasm-subnet-public2-eu-north-1b\nCIDR: 10.0.16.0/20\nRoute: cloud-wasm-rtb-public\nNo EC2 / load balancer deployed",
+        "Public subnet\ncloud-wasm-subnet-public2-eu-north-1b\nCIDR: 10.0.16.0/20\nB6 ALB node | HTTP:80\nRoute: cloud-wasm-rtb-public",
         "#e3f2fd",
-        fontsize=8.5,
+        fontsize=8.1,
     )
     add_box(
         axis,
@@ -167,10 +167,24 @@ def build_diagram():
         3.2,
         3.85,
         1.5,
-        "Private subnet\ncloud-wasm-subnet-private2-eu-north-1b\nCIDR: 10.0.144.0/20\nRoute: cloud-wasm-rtb-private2-eu-north-1b\nNo compute deployed",
+        "Private subnet\ncloud-wasm-subnet-private2-eu-north-1b\nCIDR: 10.0.144.0/20\nB6 ASG: t3.micro | HTTP:8080\n8 GiB encrypted gp3 | no NAT",
         "#edf2f7",
-        fontsize=8.2,
+        fontsize=7.8,
     )
+
+    add_box(
+        axis,
+        12.0,
+        6.35,
+        3.2,
+        1.25,
+        "B6 listener and target-group details\ncloud-wasm-b6-alb | HTTP:80\nTarget group: HTTP:8080 /health\nMapped to both public subnets\nASG: min 2 | desired 2 | max 3\nCPU target 50% (scale-out untested)",
+        "#e8eaf6",
+        edgecolor="#5c6bc0",
+        fontsize=8.5,
+    )
+    add_arrow(axis, (4.17, 5.0), (4.17, 4.7), color="#5c6bc0")
+    add_arrow(axis, (8.67, 5.0), (8.67, 4.7), color="#5c6bc0")
 
     add_box(
         axis,
@@ -178,7 +192,7 @@ def build_diagram():
         1.35,
         4.7,
         0.85,
-        "cloud-wasm-vpce-s3 | S3 Gateway Endpoint\nAssociated with the two private route tables only\nNo workload deployed in those subnets",
+        "cloud-wasm-vpce-s3 | S3 Gateway Endpoint\nAssociated with the two private route tables\nB6 demo service does not use S3",
         "#e6fffa",
         edgecolor="#2f855a",
         fontsize=8.8,
@@ -219,7 +233,7 @@ def build_diagram():
         axis,
         12.0,
         4.0,
-        2.75,
+        3.2,
         2.2,
         "Private S3 bucket\nraw/ inputs\nprocessed/ reserved\nresults/ CSVs\nBlock Public Access | Versioned\nSSE-S3 | Standard",
         "#fff8e1",
@@ -253,7 +267,7 @@ def build_diagram():
     axis.text(
         7.4,
         0.82,
-        "EC2 S3 traffic uses the public route / IGW, not the gateway endpoint",
+        "Benchmark EC2 S3 traffic uses the public route / IGW; B6 ASG uses both private subnets",
         fontsize=7.8,
         color="#276749",
         ha="center",
@@ -264,7 +278,7 @@ def build_diagram():
     axis.text(
         0.2,
         0.35,
-        "Not deployed: Auto Scaling, load balancer, CloudWatch. VPC and endpoint details verified from AWS console; retain screenshots as evidence.",
+        "B3 storage evidence verified. B6 ALB and ASG deployed across two AZs; CPU scale-out was not tested. B7 CloudWatch is deployed.",
         fontsize=8,
         color="#7b341e",
     )

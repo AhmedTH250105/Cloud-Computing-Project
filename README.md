@@ -13,16 +13,25 @@ time, and verify result hashes where supported.
 ## Current status
 
 - All four workloads run locally; file processing was also run on EC2.
+- A fresh clone of public `main` at `59d2975` was set up on Python 3.13 on
+  2026-12-19. Requirements and `wasi-python` installed, deterministic inputs
+  generated, the Docker image built, and the Mandelbrot, matrix, and file
+  benchmark runners passed across Native, Docker, and WebAssembly.
 - The file-processing runner can download inputs from S3 using the EC2 instance
   role and upload benchmark and transfer-timing CSVs to S3.
 - The AWS setup includes a custom VPC, an EC2 instance, encrypted EBS, an S3
   bucket, an S3 gateway endpoint, and an EC2 IAM role.
+- B3 storage evidence is verified: S3 versioning and Block Public Access are
+  enabled, default encryption is SSE-S3, and the benchmark root volume is
+  12 GiB gp3 and encrypted.
 - Four IAM users have been created for the team, each with the same
   prefix-scoped, read-only S3 policy. No passwords or access keys were created.
 - B5 route-table entries and security-group rules are verified. B7 CloudWatch
   logging, the CPU/memory dashboard, and the CPU alarm are deployed; the alarm
   has been verified in the `OK` state.
-- Auto Scaling and a load balancer are not yet complete.
+- B6 is deployed: an internet-facing ALB serves a two-AZ private Auto Scaling
+  group with two healthy targets. The CPU target-tracking policy is configured
+  at 50%; automatic scale-out was not verified.
 
 ## AWS architecture
 
@@ -43,18 +52,19 @@ The S3 gateway endpoint `cloud-wasm-vpce-s3` is associated with
 public route table has `0.0.0.0/0` -> Internet Gateway and `10.0.0.0/16` ->
 local routes. Each private route table has an Active S3 prefix-list route
 (`pl-c3aa4faa`) → `vpce-048093f3c45fe36be` and the local route; neither has a
-NAT/default internet route.
+NAT/default internet route. The B6 Auto Scaling group uses both private
+subnets; its demo service does not need S3 access.
 EC2 benchmark is in the public subnet, whose route table is not associated with
 the gateway endpoint, so its S3 API traffic uses the public route through the
-Internet Gateway. The endpoint is not on the current benchmark data path; no
-compute is deployed in its associated private subnets. The benchmark EC2
-instance is an Ubuntu `c7i-flex.large` with a 12 GiB encrypted gp3 root volume
-and SSH restricted to the operator's current public IP. It uses Availability
-Zone `eu-north-1a`, subnet
+Internet Gateway. The endpoint is not on the current benchmark data path. The
+benchmark EC2 instance is an Ubuntu `c7i-flex.large` with a 12 GiB encrypted
+gp3 root volume and SSH restricted to the operator's current public IP. It uses
+Availability Zone `eu-north-1a`, subnet
 `subnet-0463ef46b5e7c0b79`, and AMI `ami-040bf97b1644734d8`. The
 `c7i-flex.large` size was selected after the WASI workload was OOM-killed on the
 smaller `t3.small`; the larger instance provides 4 GiB RAM. Setup was performed
-manually; there is no user-data/bootstrap script yet. The EC2 key-pair name is
+manually for the benchmark instance. B6 instances use the project
+`scripts/b6_asg_user_data.sh` bootstrap. The benchmark EC2 key-pair name is
 `cloud-wasm-ec2-key`.
 
 The private S3 bucket has `raw/`, `processed/`, and `results/` prefixes. Block
@@ -82,10 +92,6 @@ uploads. In this AWS account experience, human console access should be granted
 through the account's Team feature, not by adding console credentials to these
 IAM users. No passwords or access keys belong in the repository.
 
-The current diagram represents the deployed EC2/S3/VPC footprint only. There is
-no Auto Scaling group, load balancer, or CloudWatch dashboard/log group/alarm
-deployed yet.
-
 ## Project layout
 
 ```text
@@ -96,7 +102,7 @@ cloudwatch/       CloudWatch Agent and dashboard configuration
 iam/              Least-privilege team policy template
 results/          Raw benchmark CSVs, including EC2 and S3-backed results
 reports/          Charts, architecture image, and progress/final-report drafts
-scripts/          Data/diagram generation, runners, analysis, and report generation
+scripts/          Data/diagram generation, benchmark runners, analysis, and report generation
 ```
 
 ## Local setup (Windows PowerShell)
@@ -135,6 +141,28 @@ python scripts\analyze_file_results.py results\file_processing_s3_results.csv
 
 The file analyzer writes charts under `reports/`. It validates that the
 environment result hashes match before producing summaries.
+
+## B6 load balancing and Auto Scaling
+
+The internet-facing Application Load Balancer `cloud-wasm-b6-alb` listens on
+HTTP port 80 in the two public subnets and forwards to
+`cloud-wasm-b6-targets` on HTTP port 8080. The target group's `/health` check
+and both targets were verified healthy. The demo endpoint `/` returns the
+serving instance hostname; `/health` returns `ok`.
+
+The Auto Scaling group `cloud-wasm-b6-asg` uses launch template
+`cloud-wasm-b6-template` and spans the two private subnets. Its minimum,
+desired, and maximum capacities are 2, 2, and 3. It launches `t3.micro`
+instances with encrypted 8 GiB gp3 root volumes. The app security group permits
+port 8080 only from the ALB security group. No SSH key or NAT Gateway is used.
+The checked-in user-data script starts a dependency-free Python HTTP server as
+a systemd service without downloading packages.
+
+Target tracking is enabled for average CPU utilization at a 50% target with a
+300-second instance warmup. A temporary 1% target did not cause an additional
+instance to launch during the idle test; the policy was restored to 50%.
+Automatic scale-out has not been verified. The ALB and two EC2 instances are
+being kept for the live demo and may incur ongoing charges.
 
 ## S3-backed EC2 experiment
 
@@ -209,13 +237,12 @@ To reproduce the setup:
 
 ## Results and interpretation
 
-The current progress report is
-[`reports/project_progress_2026-12-19.docx`](reports/project_progress_2026-12-19.docx).
-The final-report working draft is
-[`reports/final_report_draft_2026-12-18.docx`](reports/final_report_draft_2026-12-18.docx).
-The instructor's template was unavailable, so the final report is a draft with
-standard sections and must be adapted to the required template before submission.
-Both documents cover local, EC2, and S3-backed results, setup notes, and remaining
+The current final report is
+[`reports/final_report_phase2_2026-12-19.docx`](reports/final_report_phase2_2026-12-19.docx).
+No instructor template was provided, so the final report uses a standard
+academic structure. Review the content, citations, and course requirements
+before submission.
+The report covers local, EC2, and S3-backed results, setup notes, and remaining
 rubric work. Important comparison limitations:
 
 - Local and EC2 runs use different machines and Python versions; they are not a
@@ -237,6 +264,10 @@ rubric work. Important comparison limitations:
 - The EC2 instance was left running during the latest work at the operator's
   request. Stop it when no longer needed; EBS storage can still incur charges
   while the instance is stopped. AWS credits are not a hard spending cap.
+- The B6 ALB and two-instance Auto Scaling group are retained for the live demo
+  at the operator's request and may incur ongoing charges. After the demo,
+  delete the ALB and Auto Scaling group (and its target group) rather than
+  stopping individual instances, which the group may replace.
 - The EC2 benchmark uses a role with temporary credentials. Four IAM user
   identities have the scoped read-only policy attached directly; they have no
   console passwords or access keys.

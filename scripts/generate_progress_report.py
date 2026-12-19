@@ -171,11 +171,19 @@ def build_document():
         "produced matching result hashes."
     )
     document.add_paragraph(
+        "A fresh clone of public main at commit 59d2975 was set up on Python "
+        "3.13; deterministic input generation, Docker image build, and the "
+        "Mandelbrot, matrix, and file-processing runners passed across Native, "
+        "Docker, and WebAssembly."
+    )
+    document.add_paragraph(
         "The EC2 compute requirement has substantive evidence: the workload ran "
         "on an Ubuntu instance. The account is on the AWS Free Plan with $100 in "
-        "credits; credits are not a hard spending cap. The instance remains running "
-        "at the project owner's request, so compute charges may continue until it "
-        "is stopped."
+        "credits; credits are not a hard spending cap. The benchmark instance, B6 "
+        "internet-facing load balancer, and two-instance Auto Scaling group are "
+        "being retained for the live demo, so charges may continue until they are "
+        "stopped or removed. B6 CPU target tracking is configured, but scale-out "
+        "was not tested."
     )
 
     document.add_heading("Project objective and comparison method", level=1)
@@ -356,16 +364,16 @@ def build_document():
         "The local analyzer generated separate S3-backed charts."
     )
 
-    document.add_heading("AWS architecture diagram (draft)", level=1)
+    document.add_heading("AWS architecture diagram (deployed resources)", level=1)
     document.add_paragraph(
-        "This diagram reflects the deployed VPC, EC2, EBS, IAM role, S3 bucket, "
-        "Internet Gateway, and S3 Gateway Endpoint. Subnet CIDRs and the private "
-        "route-table associations for the endpoint were verified from AWS console "
-        "screenshots. EC2's S3 traffic uses the public route through the Internet "
-        "Gateway; the endpoint is not associated with the EC2 subnet's route table. "
-        "Retain the screenshots as supporting evidence."
+        "This diagram reflects the deployed VPC, benchmark EC2, S3 bucket and "
+        "Gateway Endpoint, plus the B6 ALB and two-AZ private Auto Scaling group. "
+        "Subnet CIDRs and endpoint route-table associations were verified from AWS "
+        "console screenshots. Benchmark EC2 S3 traffic uses the public route through "
+        "the Internet Gateway; the endpoint is not associated with the benchmark "
+        "subnet's route table. The B6 demo service does not use S3."
     )
-    add_chart(document, "Current deployed AWS footprint; scaling and monitoring are not deployed.", "aws_architecture.png")
+    add_chart(document, "Current AWS footprint; B6 scale-out is configured but untested.", "aws_architecture.png")
     document.add_heading("Charts", level=1)
     for caption, filename in CHARTS:
         add_chart(document, caption, filename)
@@ -374,7 +382,7 @@ def build_document():
     add_table(document, ["Path", "Contents"], [
         ("benchmarks/", "Hello World, Mandelbrot, matrix multiplication, and file-processing programs."),
         ("README.md", "Project overview, setup/reproduction commands, AWS configuration, security, and known limitations."),
-        ("scripts/", "Data/diagram generators, experiment runners, analysis/plotting, and Word-report generators."),
+        ("scripts/", "Data/diagram generators, experiment runners, the B6 user-data bootstrap, analysis/plotting, and Word-report generators."),
         ("data/input/", "Seeded matrix JSON; 100 KiB, 1 MiB, and 5 MiB text inputs; file metadata."),
         ("docker/Dockerfile", "Python 3.13 slim image copies benchmark programs and data/input."),
         ("results/", "Local, EC2, and S3-backed benchmark CSVs plus S3 input-transfer timings."),
@@ -391,6 +399,7 @@ def build_document():
         "python scripts\\generate_matrix_data.py",
         "python scripts\\generate_file_data.py",
         "docker build -t hello-world-docker -f docker\\Dockerfile .",
+        "python scripts\\benchmark_runner.py",
         "python scripts\\run_matrix_experiment.py",
         "python scripts\\run_file_experiment.py",
         "python scripts\\analyze_matrix_results.py",
@@ -413,17 +422,17 @@ def build_document():
     add_table(document, ["Rubric", "Status", "Evidence / remaining"], [
         ("A1 Problem and proposal", "Draft complete", "The final-report draft defines the problem, objectives, proposed WASI alternative to Docker, hypothesis, limitations, and recent related work; adapt to any instructor feedback."),
         ("A2 Working prototype", "Substantially done", "Four local workloads run; file-processing workload also ran end-to-end on EC2."),
-        ("A3 Results vs baseline", "Draft complete", "The final-report draft contains Docker/native/WASI comparison tables, charts, measured results, and limitations; review interpretation and adapt to the instructor template if supplied."),
-        ("A4 Reproducibility", "Substantially done", "README, commands, requirements, data, scripts, results, and reports are in the GitHub repository; a fresh-clone setup has not yet been tested."),
-        ("B1 Architecture", "Updated draft", "Diagram now includes verified subnet CIDRs and the S3 endpoint's two private route-table associations; retain console screenshots as evidence."),
+        ("A3 Results vs baseline", "Draft complete", "The final-report draft contains Docker/native/WASI comparison tables, charts, measured results, and limitations; review interpretation, figures, and citations for the standard academic format."),
+        ("A4 Reproducibility", "Verified", "On 2026-12-19, cloned public main at 59d2975 into a clean directory, created a Python 3.13 environment, installed requirements and wasi-python, generated inputs, built the Docker image, and passed the Mandelbrot, matrix, and file-processing runners across Native, Docker, and WebAssembly."),
+        ("B1 Architecture", "Updated draft", "Diagram includes the benchmark EC2/S3 path and the deployed B6 ALB, target group, two-AZ private Auto Scaling group, and B7 CloudWatch status; retain console screenshots as evidence."),
         ("B2 EC2 compute gate", "Workload verified", "Real workload ran on EC2; AMI, instance type, AZ, subnet, key pair, and EBS are recorded. Retain console/log evidence, document manual setup, and stop when idle."),
-        ("B3 S3 and EBS", "Implemented; verify evidence", "Encrypted EBS root volume and S3 bucket are configured; EC2 role reads raw/ inputs and writes benchmark/transfer CSVs under results/. Capture console evidence of versioning, encryption, and Block Public Access."),
+        ("B3 S3 and EBS", "Implemented; evidence verified", "Console evidence confirms S3 versioning enabled, Block Public Access on, default SSE-S3 encryption, and the benchmark EC2 root volume is 12 GiB gp3, in-use, and encrypted. The EC2 role reads raw/ inputs and writes benchmark/transfer CSVs under results/."),
         ("B4 IAM and security", "Implemented; retain evidence", "SSH is restricted to My IP; CloudWasmEc2S3Role uses temporary instance-profile credentials. Four IAM users (ahmed-tamer, alhussein-ahmed, yahia-ahmed, youssef-nasser) were created and verified, each with CloudWasmProjectMemberReadOnly attached directly. No passwords or access keys were created; retain IAM console evidence."),
         ("B5 VPC networking", "Implemented; evidence verified", "Two-AZ subnet CIDRs, public and private route entries, S3 endpoint prefix-list routes, and EC2 security-group ingress/egress were checked against AWS console screenshots. Keep redacted screenshots for submission; the exact public source IP is not included in the report."),
-        ("B6 Scaling/availability", "Not started", "Create and test launch template, Auto Scaling group, and load balancer across at least two AZs; monitor cost."),
+        ("B6 Scaling/availability", "Deployed; scale-out untested", "Launch template and internet-facing ALB are deployed; cloud-wasm-b6-asg has two healthy t3.micro instances in private subnets across eu-north-1a and eu-north-1b. HTTP:80 forwards to HTTP:8080 with /health checks. CPU target tracking is enabled at 50% with 300-second warmup; desired/min/max are 2/2/3. Automatic scale-out was not verified; a temporary 1% target did not add an instance under idle load and was restored to 50%. The resources are being retained for the live demo and may incur charges."),
         ("B7 CloudWatch", "Implemented; deployment verified", "CloudWatch Agent is running on EC2; application log stream and CPU/memory dashboard were verified. CloudWasm-EC2-HighCPU is configured for CPUUtilization >= 80% for 1 of 1 five-minute datapoints, matching EC2 basic monitoring; no notification action is configured. The alarm was verified in the OK state. The verification benchmark logged Native Python and Docker results, then failed at WebAssembly because wasi-python is not installed on EC2."),
-        ("C1-C3 Bonus", "Not started", "ECR/ECS workflow, real Lambda work, and deployed CloudFormation template are not yet done."),
-        ("D1-D2 Delivery", "D1 draft; D2 pending", "A standard-format final-report draft exists because no instructor template was provided. Review/finalize D1; prepare presentation and live AWS demonstration last."),
+        ("C1-C3 Bonus", "Skipped", "Bonus objectives are intentionally excluded from project scope."),
+        ("D1-D2 Delivery", "D1 draft; D2 pending", "A standard-format final-report draft exists because no instructor template was provided. Proofread and finalize D1; prepare presentation and live AWS demonstration last."),
     ], [1.45, 1.2, 4.75])
 
     document.add_heading("Cautions and next steps", level=1)
@@ -437,9 +446,11 @@ def build_document():
         "WASI interpreter appeared to use CPython 3.15; EC2 host Python is 3.14.4 and "
         "the Docker image uses Python 3.13. Treat local, EC2, and S3-backed runs as "
         "separate configurations, not a controlled same-machine comparison.",
-        "Next practical sequence: capture final S3 security/configuration evidence; "
-        "implement and test multi-AZ launch template, Auto Scaling group, and load "
-        "balancer while monitoring cost; then finish the README, final report, and presentation.",
+        "The clean-clone reproducibility check and B3 storage evidence are complete; "
+        "the README, architecture diagram, and report drafts now reflect the B6 "
+        "deployment. Next, review the final report against instructor guidance and "
+        "prepare the presentation; keep B6 resources only through the live demo, "
+        "then delete the ALB and Auto Scaling group to limit ongoing charges.",
     ])
 
     document.add_paragraph(

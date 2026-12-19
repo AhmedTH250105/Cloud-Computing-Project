@@ -138,8 +138,9 @@ def build_document():
     warning = document.add_paragraph()
     warning.alignment = WD_ALIGN_PARAGRAPH.CENTER
     warning.add_run(
-        "DRAFT: the instructor's report template was unavailable. "
-        "Adapt section order and required fields before submission."
+        "DRAFT: prepared in a standard academic format because no instructor "
+        "template was provided. Review facts, citations, and course requirements "
+        "before submission."
     ).bold = True
     warning.runs[0].font.color.rgb = RGBColor(156, 0, 6)
     document.add_page_break()
@@ -248,19 +249,23 @@ def build_document():
         "The deployment is in eu-north-1 (Europe/Stockholm). It uses the custom "
         "VPC cloud-wasm-vpc (10.0.0.0/16), public and private subnets in "
         "eu-north-1a and eu-north-1b, an Internet Gateway, an S3 Gateway Endpoint, "
-        "one Ubuntu EC2 instance, encrypted gp3 EBS, and a private S3 bucket. "
+        "a benchmark EC2 instance, an internet-facing Application Load Balancer, "
+        "a two-AZ private Auto Scaling group, encrypted gp3 EBS, and a private S3 "
+        "bucket. The B6 group has two healthy targets; its CPU target-tracking "
+        "policy is configured, but automatic scale-out was not tested. "
         "The public subnet CIDRs are 10.0.0.0/20 and 10.0.16.0/20; private subnet "
         "CIDRs are 10.0.128.0/20 and 10.0.144.0/20. The S3 endpoint is associated "
         "with cloud-wasm-rtb-private1-eu-north-1a and "
         "cloud-wasm-rtb-private2-eu-north-1b. The EC2 benchmark is in the public "
         "subnet, whose route table is not associated with the endpoint, so its "
         "S3 API traffic uses the public route through the Internet Gateway. The "
-        "EC2 instance uses the CloudWasmEc2S3Role instance profile; no long-lived "
-        "AWS access key is used by the benchmark."
+        "B6 instances use the private subnets and do not require a NAT Gateway. "
+        "The benchmark EC2 instance uses the CloudWasmEc2S3Role instance profile; "
+        "no long-lived AWS access key is used by the benchmark."
     )
     add_figure(
         document,
-        "Figure 1. Deployed AWS footprint. Subnet CIDRs, route entries, and S3 endpoint associations were verified from AWS console screenshots.",
+        "Figure 1. Deployed AWS footprint. Subnet CIDRs, route entries, S3 endpoint associations, and B6 target health were verified in the AWS console.",
         "aws_architecture.png",
         width=6.3,
     )
@@ -271,19 +276,24 @@ def build_document():
         ("EC2", "cloud-wasm-benchmark-ec2; c7i-flex.large; Ubuntu 26.04; AMI ami-040bf97b1644734d8; 2 vCPU and 4 GiB RAM."),
         ("Instance placement", "eu-north-1a; subnet subnet-0463ef46b5e7c0b79."),
         ("SSH / key pair", "cloud-wasm-ec2-key; inbound TCP/22 restricted to My IP; no HTTP/HTTPS ingress."),
-        ("EBS", "12 GiB encrypted gp3 root volume; AWS-managed aws/ebs key; delete on termination enabled."),
+        ("EBS", "Benchmark root: 12 GiB encrypted gp3, AWS-managed aws/ebs key. B6 instance roots: 8 GiB encrypted gp3."),
         ("S3", "Private bucket; raw/, processed/, and results/ prefixes; Block Public Access, versioning, SSE-S3; Standard storage for active benchmark/analysis data."),
         ("IAM", "CloudWasmEc2S3Role grants scoped raw input reads and results writes using temporary instance-profile credentials. Four IAM users (ahmed-tamer, alhussein-ahmed, yahia-ahmed, youssef-nasser) were created and verified, each with CloudWasmProjectMemberReadOnly attached directly. No user passwords or access keys were created."),
-        ("S3 Gateway Endpoint", "Associated with cloud-wasm-rtb-private1-eu-north-1a and cloud-wasm-rtb-private2-eu-north-1b only; no compute is deployed in those private subnets."),
-        ("Network egress", "The EC2 public-subnet route uses the Internet Gateway for S3 API traffic; no NAT Gateway."),
+        ("S3 Gateway Endpoint", "Associated with cloud-wasm-rtb-private1-eu-north-1a and cloud-wasm-rtb-private2-eu-north-1b; the B6 demo service does not use S3."),
+        ("B6 load balancer", "Internet-facing cloud-wasm-b6-alb in both public subnets; HTTP:80 forwards to cloud-wasm-b6-targets on HTTP:8080; /health checks passed for both targets."),
+        ("B6 Auto Scaling group", "cloud-wasm-b6-asg launches t3.micro Ubuntu instances in the two private subnets; minimum/desired/maximum 2/2/3. Average CPU target tracking is set to 50% with 300-second warmup; scale-out was not verified."),
+        ("B6 bootstrap and security", "scripts/b6_asg_user_data.sh starts a dependency-free Python service as a systemd unit. App ingress on TCP/8080 is restricted to the ALB security group; no SSH key or NAT Gateway is used."),
+        ("CloudWatch", "B7 application log stream, CPU/memory dashboard, and CPU alarm are deployed; the alarm was verified OK."),
+        ("Network egress", "Benchmark EC2 S3 API traffic uses the Internet Gateway; B6 private instances have no NAT route."),
         ("Route entries", "Public table: 0.0.0.0/0 to the Internet Gateway and 10.0.0.0/16 local. Each private table: S3 prefix list pl-c3aa4faa -> vpce-048093f3c45fe36be and 10.0.0.0/16 local; no NAT/default internet route."),
         ("Security group", "cloud-wasm-ec2-sg permits inbound SSH/TCP 22 from a single IPv4 /32 and outbound all IPv4 traffic to 0.0.0.0/0. Exact source IP omitted."),
     ], [1.35, 5.55])
     document.add_paragraph(
         "The c7i-flex.large instance was selected after the WASI workload was "
         "OOM-killed on a smaller t3.small instance; 4 GiB RAM resolved the observed "
-        "failure. Runtime software was installed manually, and there is not yet a "
-        "user-data or bootstrap script. Retain redacted console screenshots as "
+        "failure. Benchmark runtime software was installed manually; the B6 "
+        "user-data script only bootstraps the demo HTTP service and does not "
+        "reproduce the benchmark EC2 setup. Retain redacted console screenshots as "
         "evidence for the verified VPC, endpoint routes, and security-group rules. Four rubric-required IAM "
         "users were created with the scoped read-only S3 policy and no long-lived "
         "user credentials."
@@ -308,11 +318,12 @@ def build_document():
 
     document.add_heading("5. Results", level=1)
     document.add_paragraph(
-        "All reported file-processing runs completed successfully and produced "
-        "matching result hashes across the three environments. Tables report means "
-        "from five repetitions unless otherwise stated. The S3-backed run is the "
-        "primary cloud comparison because it reads the input objects from S3 and "
-        "uploads its result CSVs back to S3."
+        "All benchmark trials included in the reported local, EC2, and S3-backed "
+        "datasets completed successfully and produced matching result hashes "
+        "across the three environments. Tables report means from five repetitions "
+        "unless otherwise stated. The S3-backed run is the primary cloud comparison "
+        "because it reads the input objects from S3 and uploads its result CSVs "
+        "back to S3."
     )
     document.add_heading("5.1 S3-backed EC2 file-processing results", level=2)
     add_table(document, [
@@ -418,7 +429,7 @@ def build_document():
         "Only five repetitions were used for each file dataset/environment; S3 input transfer was sampled once per size.",
         "The local Windows machine and EC2 instance differ in hardware and operating system. They are not a controlled comparison.",
         "Python versions differ across native, Docker, and WASI environments; runtime/interpreter versions can affect timings.",
-        "The results cover four small workloads, one EC2 instance type, and no sustained load, multi-AZ failover, or managed FaaS service.",
+        "The results cover four small workloads and one benchmark EC2 instance type. The B6 ALB and Auto Scaling group were deployed, but sustained-load scaling and multi-AZ failover were not tested; no managed FaaS service was evaluated.",
         "CPU utilization and memory consumption were not recorded as benchmark metrics.",
         "End-to-end time includes process/runtime launch but excludes S3 staging and results upload in S3 mode.",
         "The EC2 environment was configured manually; no checked-in user-data/bootstrap script currently reproduces the full setup.",
@@ -429,10 +440,18 @@ def build_document():
         "The bucket is private with Block Public Access, versioning, and SSE-S3 "
         "encryption configured. An EC2 instance profile provides temporary "
         "credentials; the runner uses the role to read raw inputs and write result "
-        "objects. No AWS keys are embedded in source code. SSH is restricted to "
-        "the current operator IP and no HTTP/HTTPS ingress is enabled. The EC2 "
-        "instance remains billable while running; stop it when idle, noting that "
-        "EBS storage may continue to incur charges."
+        "objects. No AWS keys are embedded in source code. Benchmark EC2 SSH is "
+        "restricted to the current operator IP. The B6 public ALB exposes HTTP:80; "
+        "its instances accept HTTP:8080 only from the ALB security group. The "
+        "benchmark instance, ALB, and B6 instances may incur charges while active. "
+        "After the demo, delete the ALB and Auto Scaling group and stop the "
+        "benchmark instance; EBS storage may continue to incur charges while stopped."
+    )
+    document.add_paragraph(
+        "A fresh clone of public main at commit 59d2975 was tested on Python 3.13. "
+        "Requirements and wasi-python installed, input generators and the Docker "
+        "build completed, and the Mandelbrot, matrix, and file-processing runners "
+        "passed across Native, Docker, and WebAssembly."
     )
     document.add_heading("7.1 Reproduction commands", level=2)
     document.add_paragraph("Local setup and experiment commands (Windows PowerShell):")
@@ -474,15 +493,17 @@ def build_document():
         "three environments computed equivalent outputs for the tested datasets. "
         "In the S3-backed EC2 experiment, WASI was slower than Docker in both "
         "function and end-to-end means, so this configuration does not support a "
-        "claim of a WASI latency improvement."
+        "claim of a WASI latency improvement. The separate B6 ALB and two-AZ "
+        "Auto Scaling deployment routes traffic to two healthy targets; the "
+        "configured CPU scaling policy was not load-tested."
     )
     add_bullets(document, [
         "Repeat S3 transfers and benchmark runs with randomized order and report confidence intervals.",
         "Separate cold-start from warm-run measurements and record CPU and memory use.",
         "Use an explicitly controlled Python/WASI build and document all interpreter versions.",
         "Retain console evidence for the verified VPC and endpoint associations; automate EC2 setup.",
-        "Complete CloudWatch logs, dashboard, and alarm; assess whether time and budget permit tested multi-AZ Auto Scaling and a load balancer.",
-        "Before submission, review the standard-format draft against any final instructor guidance and verify the included team, repository, citations, and results.",
+        "A future test could exercise B6 target tracking under controlled load and test multi-AZ failover; the current report does not claim either behavior was validated.",
+        "Before submission, proofread the report and verify the team, repository, citations, numerical tables, and current deployment details.",
     ])
 
     document.add_heading("References", level=1)
