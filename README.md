@@ -19,8 +19,9 @@ time, and verify result hashes where supported.
   bucket, an S3 gateway endpoint, and an EC2 IAM role.
 - Four IAM users have been created for the team, each with the same
   prefix-scoped, read-only S3 policy. No passwords or access keys were created.
-- B5 route-table entries and security-group rules are verified. CloudWatch
-  configuration is prepared but not yet deployed or verified.
+- B5 route-table entries and security-group rules are verified. B7 CloudWatch
+  logging, the CPU/memory dashboard, and the CPU alarm are deployed; the new
+  alarm is waiting for enough datapoints to establish its state.
 - Auto Scaling and a load balancer are not yet complete.
 
 ## AWS architecture
@@ -166,7 +167,13 @@ repeated-run averages.
 
 The file-processing runner writes timestamped application events to
 `logs/file_processing.log` and the console. The `logs/` directory is ignored by
-Git. To ship these logs and collect EC2 memory/disk metrics:
+Git. The CloudWatch Agent is running on EC2; its log stream, CPU/memory
+dashboard, and CPU alarm have been verified in the console. The alarm is
+currently `INSUFFICIENT_DATA` while it gathers its first datapoints. The test
+run logged Native Python and Docker results, then recorded a failure because
+`wasi-python` is not installed in the EC2 project folder.
+
+To reproduce the setup:
 
 1. In IAM, attach the AWS-managed `CloudWatchAgentServerPolicy` to the
    `CloudWasmEc2S3Role` **instance role**. Do not attach it to the four
@@ -195,14 +202,15 @@ Git. To ship these logs and collect EC2 memory/disk metrics:
    `cloudwatch/dashboard.json`, replacing `REPLACE_WITH_INSTANCE_ID` with the
    EC2 instance ID. It displays EC2 CPU and CloudWatch Agent memory metrics.
 5. Create alarm `CloudWasm-EC2-HighCPU` for that instance’s `AWS/EC2`
-   `CPUUtilization`: threshold at or above 80% for five consecutive one-minute
-   periods. The alarm can be verified in `OK` or `INSUFFICIENT_DATA` until the
-   instance has sufficient metric data; no notification topic is configured.
+   `CPUUtilization`: threshold at or above 80% for one five-minute datapoint.
+   This matches EC2 basic monitoring, which publishes default CPU metrics every
+   five minutes; no detailed monitoring or notification topic is configured.
+   The alarm can initially be `INSUFFICIENT_DATA` until a datapoint arrives.
 
 ## Results and interpretation
 
 The current progress report is
-[`reports/project_progress_2026-12-18.docx`](reports/project_progress_2026-12-18.docx).
+[`reports/project_progress_2026-12-19.docx`](reports/project_progress_2026-12-19.docx).
 The final-report working draft is
 [`reports/final_report_draft_2026-12-18.docx`](reports/final_report_draft_2026-12-18.docx).
 The instructor's template was unavailable, so the final report is a draft with
